@@ -9,6 +9,7 @@
     },
     "description": "Customize the Unity Hierarchy with headers, component icons, tags, layers and multilingual settings. Independently maintained by VRCLearn.",
     "bannerUrl": "vrclearn-banner.png",
+  "faviconUrl": "https://vrclearn.github.io/Template-VPM-Listing/assets/favicon.png",
     "infoLink": {
         "url": "https://github.com/VRCLearn/HierarchyDecorator",
         "text": "Source and documentation"
