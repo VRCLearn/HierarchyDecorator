@@ -8,7 +8,16 @@
         "email": "vpm@vrclearn.com"
     },
     "description": "Customize the Unity Hierarchy with headers, component icons, tags, layers and multilingual settings. Independently maintained by VRCLearn.",
+    "localizations": {
+        "zh-CN": {
+            "description": "用标题、组件图标、标签、层和多语言设置自定义 Unity 的层级窗口。由 VRCLearn 独立维护。"
+        },
+        "ja-JP": {
+            "description": "見出し、コンポーネントアイコン、タグ、レイヤー、多言語設定で Unity の Hierarchy ウィンドウをカスタマイズできます。VRCLearn が独自にメンテナンスしています。"
+        }
+    },
     "bannerUrl": "vrclearn-banner.png",
+    "bannerDarkUrl": "vrclearn-banner-dark.png",
   "faviconUrl": "https://vrclearn.github.io/Template-VPM-Listing/assets/favicon.png",
     "infoLink": {
         "url": "https://github.com/VRCLearn/HierarchyDecorator",
