@@ -298,7 +298,7 @@ namespace HierarchyDecoratorCI
             HashSet<string> oldMenus = menus(oldAssembly);
             HashSet<string> newMenus = menus(newAssembly);
             Require(newMenus.Count > 0 && !newMenus.Overlaps(oldMenus) &&
-                newMenus.All(path => path.StartsWith("Tools/HierarchyDecorator/", StringComparison.Ordinal)), "Tools menu paths overlap.");
+                newMenus.All(path => path.StartsWith("Tools/UnityDecorator/HierarchyDecorator/", StringComparison.Ordinal)), "Tools menu paths overlap.");
             Func<Assembly, string, string[]> preferences = (assembly, prefix) =>
                 ((SettingsProvider[])assembly.GetType(prefix + ".HierarchyDecoratorProvider", true)
                     .GetMethod("Load", AnyStatic).Invoke(null, null)).Select(provider => provider.settingsPath).ToArray();

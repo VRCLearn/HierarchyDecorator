@@ -6,14 +6,15 @@ namespace HierarchyDecorator.Editor
     // Register the Settings for the HiearchyDecorator
     public static class HierarchyDecoratorProvider
     {
-        private const string LanguageMenu = "Tools/HierarchyDecorator/Language/";
+        private const string MenuRoot = "Tools/UnityDecorator/HierarchyDecorator/";
+        private const string LanguageMenu = MenuRoot + "Language/";
         private const string AutoMenu = LanguageMenu + "Auto";
         private const string EnglishMenu = LanguageMenu + "English";
         private const string JapaneseMenu = LanguageMenu + "日本語";
         private const string KoreanMenu = LanguageMenu + "한국어";
         private const string TraditionalChineseMenu = LanguageMenu + "繁體中文";
         private const string SimplifiedChineseMenu = LanguageMenu + "简体中文";
-        private const string RestoreDefaultsMenu = "Tools/HierarchyDecorator/Restore Default Settings…";
+        private const string RestoreDefaultsMenu = MenuRoot + "Restore Default Settings…";
 
         private static string Path => Constants.Paths.SETTINGS_PATH;
 
@@ -22,7 +23,7 @@ namespace HierarchyDecorator.Editor
             new SettingsPreferences (Path, SettingsScope.User),
         };
 
-        [MenuItem ("Tools/HierarchyDecorator/Settings")]
+        [MenuItem (MenuRoot + "Settings")]
         private static void OpenSettings()
         {
             SettingsService.OpenUserPreferences (Path);

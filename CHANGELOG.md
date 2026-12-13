@@ -1,3 +1,7 @@
+## Unreleased
+
+- Move settings, language selection and the restore command to **Tools > UnityDecorator > HierarchyDecorator**.
+
 ## [1.6.0] - 2026-11-26
 
 ### Added
