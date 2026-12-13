@@ -1,23 +1,18 @@
 ---
-name: Bug Report
-about: Create a report to help us improve
-title: 'Bug - '
+name: Hierarchy interaction problem
+about: Report a reproducible issue with a row, a popup or a shortcut
+title: ''
 labels: bug
-assignees: ''
-
 ---
 
-**Current Unity version used**
-Please specify the Unity version.
+## Environment
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+Give the Unity version, operating system, package version and installation method. Include relevant Editor extensions or optional SDKs.
 
-**To Reproduce (If applicable)**
-Steps to reproduce the behavior:
+## Reproduction
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+List the smallest steps that reproduce the problem, including the selection, focused window, modifiers and whether this is a scene or Prefab Mode.
 
-**Additional context**
-Add any other context about the problem here.
+## Result
+
+Describe what you expected and what happened. Include the first Console stack trace or a cropped screenshot if helpful. Remove private paths and avatar data.

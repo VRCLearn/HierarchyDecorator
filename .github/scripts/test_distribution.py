@@ -3,8 +3,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -58,7 +56,8 @@ class DistributionTests(unittest.TestCase):
         manifest = json.loads(Path(result["manifest"]).read_bytes())
         self.assertEqual(manifest["sourceRevision"], "ab" * 20)
         self.assertEqual(manifest["repository"]["revision"], "ab" * 20)
-        self.assertEqual(manifest["legacyPackages"], ["com.wooshii.hierarchydecorator"])
+        self.assertNotIn("legacyPackages", manifest)
+        self.assertNotIn("legacyFiles", manifest)
         self.assertEqual(manifest["legacyFolders"], {builder.UNITY_ROOT: builder.ROOT_GUID})
         self.assertNotIn("zipSHA256", manifest)
         zipped = builder.validate_zip(Path(result["archive"]), manifest)
@@ -81,10 +80,10 @@ class DistributionTests(unittest.TestCase):
 
     def test_build_is_reproducible_and_checksums_match(self):
         first, second = self.build("first"), self.build("second")
-        for name in ("archive", "unitypackage"):
+        for name in ("archive", "unitypackage", "manifest"):
             self.assertEqual(Path(first[name]).read_bytes(), Path(second[name]).read_bytes())
         checksums = (self.root / "first/SHA256SUMS.txt").read_text(encoding="utf-8")
-        for name in ("archive", "unitypackage"):
+        for name in ("archive", "unitypackage", "manifest"):
             path = Path(first[name])
             self.assertIn(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.name, checksums)
 
@@ -93,12 +92,13 @@ class DistributionTests(unittest.TestCase):
                          "HierarchyDecorator/CVS", "HierarchyDecorator/Scratch.tmp"):
             self.asset(relative, folder=True)
             self.asset(relative + "/Ignored.cs", b"// excluded")
-        (self.package / ".github").mkdir()
-        (self.package / ".github/secret.txt").write_text("excluded", encoding="utf-8")
+        for directory in (".github", "Tests~", "UserSettings", "Library", "Logs"):
+            (self.package / directory).mkdir()
+            (self.package / directory / "secret.txt").write_text("excluded", encoding="utf-8")
         result = self.build()
         with zipfile.ZipFile(result["archive"]) as archive:
             names = archive.namelist()
-        self.assertFalse(any(any(word in name for word in ("hidden", "Debug", "pycache", "CVS", "Scratch", ".github")) for name in names))
+        self.assertFalse(any(any(word in name for word in ("hidden", "Debug", "pycache", "CVS", "Scratch", ".github", "Tests~", "UserSettings", "Library", "Logs")) for name in names))
 
     def test_missing_metadata_and_duplicate_guids_fail_before_output(self):
         path = self.package / "HierarchyDecorator/Example.cs.meta"
@@ -117,8 +117,9 @@ class DistributionTests(unittest.TestCase):
         cases = ({"name": "another.package"}, {"license": "unlicensed"}, {"version": "v1.0.0"},
                  {"vpmDependencies": {"com.vrchat.avatars": "1.0.0"}},
                  {"legacyPackages": ["another.package"]},
-                 {"legacyPackages": []}, {"zipSHA256": "a" * 64},
+                 {"legacyPackages": []}, {"legacyFiles": {}}, {"zipSHA256": "a" * 64},
                  {"legacyFolders": {"Assets/HierarchyDecorator": "a" * 32}},
+                 {"legacyFolders": {builder.UNITY_ROOT: "a" * 32}},
                  {"url": "https://example.test/other.zip"})
         for override in cases:
             with self.subTest(override=override):
@@ -131,9 +132,29 @@ class DistributionTests(unittest.TestCase):
                                      (builder.REPOSITORY, "short")):
             with self.subTest(repository=repository, revision=revision), self.assertRaises(ValueError):
                 builder.build(self.root / "release", repository=repository, revision=revision)
-        (self.package / "LICENSE.md").write_text("MIT", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "MIT license"):
-            self.build()
+        for filename, message in (("LICENSE-MIT.md", "MIT license"),
+                                  ("LICENSE-APACHE.md", "Apache License"),
+                                  ("NOTICE.md", "NOTICE")):
+            path = self.package / filename
+            original = path.read_bytes()
+            path.write_text("Incomplete", encoding="utf-8")
+            with self.subTest(filename=filename), self.assertRaisesRegex(ValueError, message):
+                self.build()
+            path.write_bytes(original)
+        self.assertFalse((self.root / "release").exists())
+
+    def test_requires_the_author_name_and_email_for_vpm(self):
+        for author in ({"name": "VRCLearn"}, {"name": "VRCLearn", "email": "invalid"},
+                       {"name": "VRCLearn", "email": None}, {"name": "", "email": "a@example.test"},
+                       {"name": 12, "email": "a@example.test"}, "VRCLearn"):
+            self.write_manifest(author=author)
+            with self.subTest(author=author), self.assertRaisesRegex(ValueError, "author"):
+                self.build()
+
+    def test_rejects_build_output_inside_source_assets(self):
+        for output in (self.package, self.package / "HierarchyDecorator/Output"):
+            with self.subTest(output=output), self.assertRaisesRegex(ValueError, "overwrite"):
+                builder.build(output, repository=builder.REPOSITORY, revision="ab" * 20)
 
     def test_release_uses_exact_version_notes_and_rejects_other_tags(self):
         version = self.manifest["version"]
@@ -146,80 +167,35 @@ class DistributionTests(unittest.TestCase):
                 prepare_release.prepare(self.root / "release", tag, builder.REPOSITORY, "ab" * 20)
         prepare_release.prepare(self.root / "release", version, builder.REPOSITORY, "ab" * 20)
         notes = (self.root / "release/release-notes.md").read_text(encoding="utf-8")
-        self.assertEqual(notes, f"Hierarchy Decorator {version}\n\n" + release_text + "\n")
+        self.assertEqual(notes, f"HierarchyDecorator {version}\n\n" + release_text + "\n")
         (self.package / "CHANGELOG.md").write_text("## Unreleased\n\n- Future work.\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Changelog"):
             prepare_release.prepare(self.root / "missing-notes", version, builder.REPOSITORY, "ab" * 20)
         self.assertFalse((self.root / "missing-notes").exists())
 
-    def test_listing_preserves_repository_identity_and_only_lists_maintained_package(self):
-        source = json.loads((builder.ROOT / ".github/vpm/source.json").read_text(encoding="utf-8"))
-        self.assertEqual(source["id"], "io.github.vrclearn.hierarchydecorator")
-        self.assertEqual(source["url"], "https://vrclearn.github.io/HierarchyDecorator/index.json")
-        self.assertEqual(source["packages"], {builder.PACKAGE_ID: builder.REPOSITORY})
-        self.assertNotIn("Assets/HierarchyDecorator", self.manifest["legacyFolders"])
-
-    def test_release_asset_and_assembly_identities_are_independent_from_upstream(self):
-        # This committed snapshot is extracted from the existing 0.12.1 tag.
-        # Keep the test offline and independent of shallow-clone Git history.
-        fixture = json.loads((builder.ROOT / ".github/unity-ci/upstream-0.12.1-identities.json")
-                             .read_text(encoding="utf-8"))
+    def test_release_asset_and_assembly_identities_are_standalone(self):
         with patch.object(builder, "PACKAGE", builder.ROOT):
             assets = builder.source_assets(self.manifest)
-        upstream_guids = set(fixture["metadata"].values())
-        collisions = {asset.path: builder.metadata_guid(asset.metadata) for asset in assets
-                      if builder.metadata_guid(asset.metadata) in upstream_guids}
-        self.assertEqual(collisions, {}, "New release must not reuse upstream asset GUIDs")
         definitions = [json.loads(asset.content) for asset in assets if asset.path.endswith(".asmdef")]
-        assemblies = {definition["name"] for definition in definitions}
-        self.assertEqual(assemblies, {"VRCLearn.HierarchyDecorator.Editor"})
-        self.assertFalse(assemblies.intersection(fixture["assemblyNames"]))
-        current_guids = {builder.metadata_guid(asset.metadata) for asset in assets}
-        for definition in definitions:
-            for reference in definition.get("references", []):
-                if reference.startswith("GUID:"):
-                    self.assertIn(reference.removeprefix("GUID:"), current_guids,
-                                  "Internal assembly references must resolve within this standalone package")
-        self.assertEqual(self.manifest["legacyPackages"], [fixture["packageName"]])
+        self.assertEqual(len(definitions), 1)
+        definition = definitions[0]
+        self.assertEqual(definition["name"], "VRCLearn.HierarchyDecorator.Editor")
+        self.assertEqual(definition["rootNamespace"], "VRCLearn.HierarchyDecorator.Editor")
+        self.assertEqual(definition["includePlatforms"], ["Editor"])
+        self.assertEqual(definition.get("references", []), [])
+        guids = [builder.metadata_guid(asset.metadata) for asset in assets]
+        self.assertEqual(len(guids), len(set(guids)))
+        self.assertEqual(builder.ROOT_GUID, "dcbe82a2298156a6827faa55e44e9bd5")
+        self.assertNotIn("legacyPackages", self.manifest)
+        self.assertNotIn("legacyFiles", self.manifest)
 
-    def test_csharp_namespaces_do_not_export_upstream_types(self):
+    def test_csharp_namespaces_are_standalone(self):
         for source in (builder.ROOT / "HierarchyDecorator").rglob("*.cs"):
             namespaces = re.findall(r"^\s*namespace\s+([\w.]+)", source.read_text(encoding="utf-8-sig"), re.MULTILINE)
             with self.subTest(source=source.relative_to(builder.ROOT).as_posix()):
                 self.assertTrue(namespaces, "Each package source must use an explicit namespace")
-                self.assertTrue(all(name == "HierarchyDecorator.Editor" or
-                                    name.startswith("HierarchyDecorator.Editor.") for name in namespaces), namespaces)
-
-    def test_unity_project_can_include_both_local_packages_without_replacement(self):
-        # Relative Unity package paths require the project and repository to be
-        # on the same drive; hosted Windows runners keep TEMP on another drive.
-        temporary = tempfile.TemporaryDirectory(dir=builder.ROOT, prefix=".coexistence-test-")
-        self.addCleanup(temporary.cleanup)
-        root = Path(temporary.name).resolve()
-        upstream = root / "upstream package"
-        upstream.mkdir()
-        (upstream / "package.json").write_text(json.dumps({"name": "com.wooshii.hierarchydecorator"}), encoding="utf-8")
-        project = root / "coexistence project"
-        prepared = subprocess.run([sys.executable, str(builder.ROOT / ".github/unity-ci/prepare_project.py"),
-                        "--unity-version", "2022.3.22f1", "--project-path", str(project),
-                        "--upstream-package", str(upstream)], capture_output=True, text=True)
-        self.assertEqual(prepared.returncode, 0, prepared.stderr)
-        manifest = json.loads((project / "Packages/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(set(manifest["dependencies"]),
-                         {builder.PACKAGE_ID, "com.wooshii.hierarchydecorator"})
-        for package_id, path in manifest["dependencies"].items():
-            target = (project / "Packages" / path.removeprefix("file:")).resolve()
-            expected = upstream if package_id == "com.wooshii.hierarchydecorator" else builder.ROOT
-            self.assertEqual(target, expected.resolve())
-
-        (upstream / "package.json").write_text(json.dumps({"name": "wrong.package"}), encoding="utf-8")
-        rejected = root / "rejected project"
-        result = subprocess.run([sys.executable, str(builder.ROOT / ".github/unity-ci/prepare_project.py"),
-                                 "--unity-version", "2022.3.22f1", "--project-path", str(rejected),
-                                 "--upstream-package", str(upstream)], capture_output=True, text=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Expected an upstream", result.stderr)
-        self.assertFalse(rejected.exists())
+                self.assertTrue(all(name == "VRCLearn.HierarchyDecorator.Editor" or
+                                    name.startswith("VRCLearn.HierarchyDecorator.Editor.") for name in namespaces), namespaces)
 
     def test_existing_release_requires_complete_matching_assets(self):
         result = self.build()

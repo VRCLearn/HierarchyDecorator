@@ -95,10 +95,10 @@ class ListingTests(unittest.TestCase):
         self.assertIn("\n", manifest["description"])
 
     def test_vpm_replacement_is_preserved_in_the_repository_index(self):
-        content = package_zip(legacyPackages=["com.wooshii.hierarchydecorator"])
+        content = package_zip(legacyPackages=["com.example.superseded"])
         with patch.object(listing, "fetch_bytes", return_value=content):
             manifest = listing.package_manifest(asset(), PACKAGE)
-        self.assertEqual(manifest["legacyPackages"], ["com.wooshii.hierarchydecorator"])
+        self.assertEqual(manifest["legacyPackages"], ["com.example.superseded"])
 
     def test_rejects_wrong_identity_version_metadata_and_embedded_url(self):
         cases = [{"name": "unexpected.package"}, {"version": "0.2.0"}, {"author": {"name": "VRCLearn"}},

@@ -16,13 +16,12 @@ namespace HierarchyDecoratorCI
             public string packageName;
             public string assemblyName;
             public int sourceFileCount;
-            public bool upstreamCoexistenceChecked;
         }
 
         public static void Run()
         {
             const string assemblyName = "VRCLearn.HierarchyDecorator.Editor";
-            var loadedAssembly = typeof(HierarchyDecorator.Editor.Settings).Assembly;
+            var loadedAssembly = Type.GetType(assemblyName + ".HierarchyPreferences, " + assemblyName, true).Assembly;
             var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(loadedAssembly);
             var compiled = CompilationPipeline.GetAssemblies(AssembliesType.Editor)
                 .SingleOrDefault(assembly => assembly.name == assemblyName);
@@ -32,13 +31,16 @@ namespace HierarchyDecoratorCI
             if (package == null || package.name != "com.vrclearn.hierarchydecorator")
                 throw new InvalidOperationException("HierarchyDecorator was not loaded as the expected UPM package.");
 
+            if (loadedAssembly.GetReferencedAssemblies().Any(name =>
+                name.Name.StartsWith("VRCLearn.", StringComparison.Ordinal)))
+                throw new InvalidOperationException("HierarchyDecorator must work without companion packages.");
+
             var report = new Report
             {
                 unityVersion = Application.unityVersion,
                 packageName = package.name,
                 assemblyName = assemblyName,
-                sourceFileCount = compiled.sourceFiles.Length,
-                upstreamCoexistenceChecked = CheckUpstreamCoexistence(loadedAssembly)
+                sourceFileCount = compiled.sourceFiles.Length
             };
             string logs = Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs"));
             Directory.CreateDirectory(logs);
@@ -47,26 +49,6 @@ namespace HierarchyDecoratorCI
             // GameCI requires this marker for successful custom build methods too.
             Debug.Log("Build succeeded!");
             EditorApplication.Exit(0);
-        }
-
-        private static bool CheckUpstreamCoexistence(System.Reflection.Assembly loadedAssembly)
-        {
-            const string upstreamAssemblyName = "Wooshii.HierarchyDecorator.Editor";
-            var upstream = CompilationPipeline.GetAssemblies(AssembliesType.Editor)
-                .SingleOrDefault(assembly => assembly.name == upstreamAssemblyName);
-            bool upstreamInstalled = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
-                .Any(package => package.name == "com.wooshii.hierarchydecorator");
-            if (upstream == null && !upstreamInstalled)
-                return false;
-
-            var upstreamType = Type.GetType("HierarchyDecorator.Settings, " + upstreamAssemblyName, true);
-            var forkType = Type.GetType("HierarchyDecorator.Editor.Settings, " + loadedAssembly.GetName().Name, true);
-            if (upstream == null || upstream.sourceFiles.Length == 0 || !File.Exists(upstream.outputPath) ||
-                upstreamType.Assembly.GetName().Name != upstreamAssemblyName ||
-                forkType != typeof(HierarchyDecorator.Editor.Settings) ||
-                upstreamType == forkType || upstreamType.Assembly == forkType.Assembly)
-                throw new InvalidOperationException("Upstream and VRCLearn settings did not compile as independent types.");
-            return true;
         }
     }
 }

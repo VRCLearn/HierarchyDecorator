@@ -7,7 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace HierarchyDecorator.Editor
+namespace VRCLearn.HierarchyDecorator.Editor
 {
     internal sealed class GameObjectIconWindow : EditorWindow
     {
@@ -77,12 +77,13 @@ namespace HierarchyDecorator.Editor
         {
             public float iconHeaderY;
             public float hintY;
-            public float Height => hintY + 18f;
+            public float Height => hintY + 47f;
 
             public PaletteLayout(int colorCount)
             {
                 iconHeaderY = ColorTilesY + RowCount(1 + RowColors.Length + colorCount) * TileStep;
-                hintY = iconHeaderY + 20f + IconGroups.Length * TileStep;
+                int extraRows = Mathf.CeilToInt(HierarchyPreferences.instance.paletteIcons.Count / (float)PaletteColumns);
+                hintY = iconHeaderY + 20f + (IconGroups.Length + extraRows) * TileStep;
             }
         }
 
@@ -115,7 +116,7 @@ namespace HierarchyDecorator.Editor
                 return;
             }
 
-            Rect icon = GameObjectIconInfo.GetSlot(row);
+            Rect icon = new Rect(row.x, row.y, row.height, row.height);
             Rect clickArea = evt.alt ? row : icon;
             bool selectionModifier = evt.shift || evt.control || evt.command;
             if (repaint)
@@ -144,15 +145,9 @@ namespace HierarchyDecorator.Editor
                 return;
             }
 
-            Vector2 anchor = GUIUtility.GUIToScreenPoint(new Vector2(row.xMax, row.yMin));
-            EditorWindow hierarchy = focusedWindow;
-            if (hierarchy != null && hierarchy.GetType().Name == "SceneHierarchyWindow")
-            {
-                anchor.x = hierarchy.position.xMax;
-            }
-            anchor.x += PopupGap;
+            Vector2 anchor = GUIUtility.GUIToScreenPoint(evt.mousePosition) + new Vector2(PopupGap, PopupGap);
             evt.Use();
-            RunOnNextUpdate(() =>
+            HierarchyActions.NextUpdate(() =>
             {
                 if (IsEditable(target))
                 {
@@ -161,18 +156,9 @@ namespace HierarchyDecorator.Editor
             });
         }
 
-        private static void RunOnNextUpdate(Action action)
-        {
-            EditorApplication.update += Run;
 
-            void Run()
-            {
-                EditorApplication.update -= Run;
-                action();
-            }
-        }
 
-        private static void ShowPalette(GameObject target, Vector2 anchor)
+        internal static void ShowPalette(GameObject target, Vector2 anchor)
         {
             if (activePalette != null)
             {
@@ -215,7 +201,7 @@ namespace HierarchyDecorator.Editor
 
         private static Vector2 GetPaletteSize()
         {
-            Settings settings = HierarchyDecorator.Settings;
+            HierarchyPreferences settings = HierarchyPreferences.instance;
             var layout = new PaletteLayout(settings.PaletteColors.Count);
             return new Vector2(PaletteWidth, Mathf.Clamp(layout.Height, MinPaletteHeight, MaxPaletteHeight));
         }
@@ -229,9 +215,9 @@ namespace HierarchyDecorator.Editor
         {
             var window = CreateInstance<GameObjectIconWindow>();
             window.targetObject = target;
-            window.resetArtwork = AssetUtility.LoadAssetFromGUID<Texture2D>(ResetArtworkGuid);
-            window.addArtwork = AssetUtility.LoadAssetFromGUID<Texture2D>(AddArtworkGuid);
-            window.starArtwork = AssetUtility.LoadAssetFromGUID<Texture2D>(StarArtworkGuid);
+            window.resetArtwork = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(ResetArtworkGuid));
+            window.addArtwork = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(AddArtworkGuid));
+            window.starArtwork = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(StarArtworkGuid));
             window.titleContent = SettingsLocalization.Content(Title);
             return window;
         }
@@ -274,7 +260,7 @@ namespace HierarchyDecorator.Editor
                 return;
             }
 
-            RunOnNextUpdate(() =>
+            HierarchyActions.NextUpdate(() =>
             {
                 if (this != null && focusedWindow != this && !choosingPaletteItem)
                 {
@@ -285,7 +271,7 @@ namespace HierarchyDecorator.Editor
 
         private void RequestClose()
         {
-            RunOnNextUpdate(() =>
+            HierarchyActions.NextUpdate(() =>
             {
                 if (this != null)
                 {
@@ -349,8 +335,8 @@ namespace HierarchyDecorator.Editor
                 Repaint();
             }
 
-            Settings settings = HierarchyDecorator.Settings;
-            Texture2D icon = GameObjectIconInfo.GetIcon(targetObject);
+            HierarchyPreferences settings = HierarchyPreferences.instance;
+            Texture2D icon = EditorGUIUtility.GetIconForObject(targetObject);
             Color? selectedColor = settings.RowColors.TryGetColor(targetObject, out Color color, out bool savedRegion) &&
                 IsPaletteColor(settings, color)
                 ? color : (Color?)null;
@@ -364,6 +350,16 @@ namespace HierarchyDecorator.Editor
                 EditorGUI.LabelField(new Rect(Left, 5f, 219f, 18f),
                     new GUIContent(targetObject.name, targetObject.name), EditorStyles.boldLabel);
 
+                var kind = settings.RowColors.Kind(targetObject);
+                var chosen = (RowKind)GUI.Toolbar(new Rect(Left, layout.hintY + 18, 232, 21), (int)kind,
+                    SettingsLocalization.EnumLabels(new[] { "Object", "Folder", "Divider" }));
+                if (chosen != kind)
+                {
+                    Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Row Style"));
+                    settings.RowColors.SetKind(targetObject, chosen);
+                    settings.Persist();
+                    RequestClose();
+                }
                 DrawColors(settings, selectedColor, savedRegion, evt.alt, ref hovered);
                 DrawIcons(icon, layout, ref hovered);
                 hovered.ColorRegion = hovered.Color.HasValue && pointerUsesAlt;
@@ -388,7 +384,7 @@ namespace HierarchyDecorator.Editor
             }
         }
 
-        private void DrawColors(Settings settings, Color? selectedColor, bool savedRegion, bool colorRegion,
+        private void DrawColors(HierarchyPreferences settings, Color? selectedColor, bool savedRegion, bool colorRegion,
             ref RowPreview hovered)
         {
             EditorGUI.LabelField(new Rect(Left, 24f, 176f, 15f),
@@ -525,7 +521,7 @@ namespace HierarchyDecorator.Editor
 
         private static void AddPaletteColor(Color32 selected)
         {
-            Settings settings = HierarchyDecorator.Settings;
+            HierarchyPreferences settings = HierarchyPreferences.instance;
             int preset = Array.FindIndex(RowColors, entry => ((Color32)entry).Equals(selected));
             int saved = settings.PaletteColors.FindIndex(entry => ((Color32)entry).Equals(selected));
             bool isNew = preset < 0 && saved < 0;
@@ -543,7 +539,7 @@ namespace HierarchyDecorator.Editor
             }
 
             settings.PaletteColor = color;
-            EditorUtility.SetDirty(settings);
+            settings.Persist();
         }
 
         private void DrawIcons(Texture2D current, PaletteLayout layout, ref RowPreview hovered)
@@ -554,7 +550,7 @@ namespace HierarchyDecorator.Editor
             {
                 GameObject target = targetObject;
                 // Open the picker outside this dropdown's IMGUI pass so it has no GUI delegate.
-                RunOnNextUpdate(() => OpenTexturePicker(target));
+                HierarchyActions.NextUpdate(() => OpenTexturePicker(target));
             }
 
             float iconTilesY = layout.iconHeaderY + 17f;
@@ -574,6 +570,34 @@ namespace HierarchyDecorator.Editor
                 LoadSymbols();
             }
 
+            var custom = HierarchyPreferences.instance.paletteIcons;
+            for (int i = 0; i < custom.Count; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(custom[i]);
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                Rect tile = PaletteTile(i, iconTilesY + IconGroups.Length * TileStep);
+                if (Event.current.type == EventType.ContextClick && tile.Contains(Event.current.mousePosition))
+                {
+                    var prefs = HierarchyPreferences.instance;
+                    Undo.RecordObject(prefs, SettingsLocalization.Text("Remove from Palette"));
+                    custom.RemoveAt(i);
+                    prefs.Persist();
+                    Event.current.Use();
+                    RequestClose();
+                    break;
+                }
+                if (texture != null && CanPreview(tile))
+                {
+                    hovered.HasIcon = true;
+                    hovered.Icon = texture;
+                }
+                if (DrawIconTile(tile, texture != null ? texture : resetArtwork, texture != null && texture == current,
+                    new GUIContent(string.Empty, path)) && texture != null)
+                {
+                    ApplyIcon(targetObject, texture);
+                    RequestClose();
+                }
+            }
             foreach (Symbol symbol in symbols)
             {
                 Rect tile = symbol.tile;
@@ -591,7 +615,7 @@ namespace HierarchyDecorator.Editor
             }
         }
 
-        internal static bool IsPaletteColor(Settings settings, Color color)
+        internal static bool IsPaletteColor(HierarchyPreferences settings, Color color)
         {
             return Array.IndexOf(RowColors, color) >= 0 || settings.PaletteColors.Contains(color);
         }
@@ -638,7 +662,7 @@ namespace HierarchyDecorator.Editor
             return pointerInPalette && tile.Contains(pointerPosition + paletteScroll);
         }
 
-        private void HandleRemoveColorInput(Rect tile, Settings settings, Color color)
+        private void HandleRemoveColorInput(Rect tile, HierarchyPreferences settings, Color color)
         {
             Event evt = Event.current;
             if (evt.type != EventType.MouseDown || evt.button != 1 || !tile.Contains(evt.mousePosition))
@@ -658,7 +682,7 @@ namespace HierarchyDecorator.Editor
             Repaint();
         }
 
-        private void ConfirmRemoveColor(Settings settings, Color color)
+        private void ConfirmRemoveColor(HierarchyPreferences settings, Color color)
         {
             if (this == null)
             {
@@ -681,7 +705,7 @@ namespace HierarchyDecorator.Editor
             }
         }
 
-        private static void RemovePaletteColor(Settings settings, Color color)
+        private static void RemovePaletteColor(HierarchyPreferences settings, Color color)
         {
             int index = settings.PaletteColors.IndexOf(color);
             if (index < 0)
@@ -693,7 +717,7 @@ namespace HierarchyDecorator.Editor
             Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Remove from Palette"));
             settings.PaletteColors.RemoveAt(index);
             settings.RowColors.RemoveColor(color);
-            EditorUtility.SetDirty(settings);
+            settings.Persist();
             EditorApplication.RepaintHierarchyWindow();
         }
 
@@ -733,7 +757,7 @@ namespace HierarchyDecorator.Editor
                 DismissRemoveMenu();
                 if (overMenu)
                 {
-                    RunOnNextUpdate(remove);
+                    HierarchyActions.NextUpdate(remove);
                 }
                 evt.Use();
             }
@@ -966,10 +990,18 @@ namespace HierarchyDecorator.Editor
 #endif
             };
             MethodInfo show = selectorType.GetMethod("Show", instance, null, parameters, null);
-            Action<Object> onClosed = selection => RunOnNextUpdate(() =>
+            Action<Object> onClosed = selection => HierarchyActions.NextUpdate(() =>
             {
                 if (selection is Texture2D texture && IsEditable(target) && IsProjectTexture(texture))
                 {
+                    var prefs = HierarchyPreferences.instance;
+                    string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
+                    if (!prefs.paletteIcons.Contains(guid))
+                    {
+                        Undo.RecordObject(prefs, SettingsLocalization.Text("Object Icon"));
+                        prefs.paletteIcons.Add(guid);
+                        prefs.Persist();
+                    }
                     ApplyIcon(target, texture);
                     RequestClose();
                 }
@@ -985,20 +1017,6 @@ namespace HierarchyDecorator.Editor
                 false, // Only project textures can be added to the palette.
 #endif
             };
-
-            if (show == null)
-            {
-                // Older editors omit showNoneItem, and Unity 2018.4 takes a SerializedProperty as the context.
-                Array.Resize(ref parameters, parameters.Length - 1);
-                Array.Resize(ref arguments, arguments.Length - 1);
-                show = selectorType.GetMethod("Show", instance, null, parameters, null);
-                if (show == null)
-                {
-                    parameters[2] = typeof(SerializedProperty);
-                    show = selectorType.GetMethod("Show", instance, null, parameters, null);
-                    arguments[2] = null;
-                }
-            }
 
             var selector = (EditorWindow)selectorType.GetProperty("get").GetValue(null);
             choosingPaletteItem = true;
@@ -1028,7 +1046,7 @@ namespace HierarchyDecorator.Editor
 
         private static void ApplyColor(GameObject target, Color? color, bool colorRegion)
         {
-            Settings settings = HierarchyDecorator.Settings;
+            HierarchyPreferences settings = HierarchyPreferences.instance;
             if (color.HasValue && !IsPaletteColor(settings, color.Value))
             {
                 return;
@@ -1042,7 +1060,7 @@ namespace HierarchyDecorator.Editor
 
             Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Row Color"));
             data.SetColor(target, color, colorRegion);
-            EditorUtility.SetDirty(settings);
+            settings.Persist();
             EditorApplication.RepaintHierarchyWindow();
         }
 
@@ -1057,7 +1075,7 @@ namespace HierarchyDecorator.Editor
 
         private static void SetIcon(GameObject target, Texture2D texture)
         {
-            if (GameObjectIconInfo.GetIcon(target) == texture)
+            if (EditorGUIUtility.GetIconForObject(target) == texture)
             {
                 return;
             }

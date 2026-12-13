@@ -1,17 +1,13 @@
-#if UNITY_2019_1_OR_NEWER
 using System;
 using System.Collections.Generic;
 using System.IO;
-#if !UNITY_2021_2_OR_NEWER
-using PrefabStageUtility = UnityEditor.Experimental.SceneManagement.PrefabStageUtility;
-#endif
 using UnityEditor;
 using UnityEditor.IMGUI.Controls;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace HierarchyDecorator.Editor
+namespace VRCLearn.HierarchyDecorator.Editor
 {
     internal static class HierarchySceneMenu
     {
@@ -23,8 +19,13 @@ namespace HierarchyDecorator.Editor
 
         internal static void Show(Rect screenAnchor, Scene sourceScene)
         {
-            if (CanSwitch && sourceScene.IsValid())
-                PopupWindow.Show(GUIUtility.ScreenToGUIRect(screenAnchor), new ScenePopup(sourceScene, screenAnchor.height));
+            HierarchyActions.NextUpdate(() =>
+            {
+                if (!CanSwitch || !sourceScene.IsValid())
+                    return;
+                var picker = ScriptableObject.CreateInstance<ScenePopup>();
+                picker.Initialize(sourceScene, screenAnchor);
+            });
         }
 
         internal static void OpenScene(Scene sourceScene, string guid)
@@ -86,15 +87,15 @@ namespace HierarchyDecorator.Editor
                 AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null;
         }
 
-        private sealed class ScenePopup : PopupWindowContent
+        private sealed class ScenePopup : EditorWindow
         {
-            private readonly float rowHeight;
-            private readonly Scene sourceScene;
-            private readonly string favoritesKey;
-            private readonly HashSet<string> favorites;
+            private float rowHeight;
+            private Scene sourceScene;
+            private string favoritesKey;
+            private HashSet<string> favorites;
             private readonly List<SceneEntry> scenes = new List<SceneEntry>();
             private readonly List<SceneEntry> filtered = new List<SceneEntry>();
-            private readonly SearchField searchField = new SearchField();
+            private SearchField searchField;
             private readonly GUIContent addFavorite = new GUIContent("☆", SettingsLocalization.Text("Bookmark Scene"));
             private readonly GUIContent removeFavorite = new GUIContent("★", SettingsLocalization.Text("Remove Scene Bookmark"));
             private string search = string.Empty;
@@ -105,10 +106,13 @@ namespace HierarchyDecorator.Editor
             private GUIStyle currentStyle;
             private GUIStyle starStyle;
 
-            internal ScenePopup(Scene sourceScene, float hierarchyRowHeight)
+            internal void Initialize(Scene sourceScene, Rect anchor)
             {
                 this.sourceScene = sourceScene;
-                rowHeight = Mathf.Max(1f, hierarchyRowHeight);
+                hideFlags = HideFlags.DontSave;
+                wantsMouseMove = true;
+                searchField = new SearchField();
+                rowHeight = Mathf.Max(1f, anchor.height);
                 favoritesKey = "com.vrclearn.hierarchydecorator.sceneBookmarks." + Hash128.Compute(Application.dataPath);
                 favorites = new HashSet<string>(EditorPrefs.GetString(favoritesKey, string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
                 Texture icon = EditorGUIUtility.ObjectContent(null, typeof(SceneAsset)).image;
@@ -119,14 +123,30 @@ namespace HierarchyDecorator.Editor
                         scenes.Add(new SceneEntry(guid, path, icon, sourceScene.path));
                 }
                 SortAndFilter();
+                var size = new Vector2(330f, Mathf.Min(300f, 33f + Mathf.Max(1, scenes.Count) * rowHeight));
+                minSize = maxSize = size;
+                position = GameObjectIconWindow.FitPopupToDesktop(new Vector2(anchor.x, anchor.yMax), size);
+                ShowPopup();
+                Focus();
             }
 
-            public override Vector2 GetWindowSize() => new Vector2(330f, Mathf.Min(300f, 33f + Mathf.Max(1, scenes.Count) * rowHeight));
-
-            public override void OnOpen() => editorWindow.wantsMouseMove = true;
-
-            public override void OnGUI(Rect rect)
+            private void OnLostFocus()
             {
+                HierarchyActions.NextUpdate(() =>
+                {
+                    if (this != null && focusedWindow != this)
+                        Close();
+                });
+            }
+
+            private void OnGUI()
+            {
+                if (searchField == null || !sourceScene.IsValid() || !CanSwitch)
+                {
+                    Close();
+                    GUIUtility.ExitGUI();
+                }
+                var rect = new Rect(Vector2.zero, position.size);
                 if (rowStyle == null)
                 {
                     rowStyle = new GUIStyle(EditorStyles.label) { padding = new RectOffset(4, 4, 0, 0), alignment = TextAnchor.MiddleLeft };
@@ -166,7 +186,7 @@ namespace HierarchyDecorator.Editor
                 }
                 finally { GUI.EndScrollView(); }
                 if (Event.current.type == EventType.MouseMove)
-                    editorWindow.Repaint();
+                    Repaint();
             }
 
             private void DrawScene(Rect rect, SceneEntry entry, int index, bool mouseInViewport)
@@ -188,7 +208,7 @@ namespace HierarchyDecorator.Editor
                     saved.Sort(StringComparer.Ordinal);
                     EditorPrefs.SetString(favoritesKey, string.Join(",", saved.ToArray()));
                     SortAndFilter();
-                    editorWindow.Repaint();
+                    Repaint();
                     return;
                 }
 
@@ -217,18 +237,18 @@ namespace HierarchyDecorator.Editor
                 if (evt.keyCode == KeyCode.Escape)
                 {
                     evt.Use();
-                    editorWindow.Close();
+                    Close();
                     GUIUtility.ExitGUI();
                 }
                 if (filtered.Count > 0 && (evt.keyCode == KeyCode.DownArrow || evt.keyCode == KeyCode.UpArrow))
                 {
                     selectedIndex = Mathf.Clamp(selectedIndex + (evt.keyCode == KeyCode.DownArrow ? 1 : -1), 0, filtered.Count - 1);
                     float top = selectedIndex * rowHeight;
-                    float height = GetWindowSize().y - 33f;
+                    float height = position.height - 33f;
                     if (top < scroll.y) scroll.y = top;
                     if (top + rowHeight > scroll.y + height) scroll.y = top + rowHeight - height;
                     evt.Use();
-                    editorWindow.Repaint();
+                    Repaint();
                 }
                 if ((evt.keyCode == KeyCode.Return || evt.keyCode == KeyCode.KeypadEnter) && selectedIndex >= 0 && selectedIndex < filtered.Count)
                 {
@@ -241,8 +261,8 @@ namespace HierarchyDecorator.Editor
             {
                 string guid = entry.Guid;
                 Scene source = sourceScene;
-                editorWindow.Close();
-                EditorApplication.delayCall += () => OpenScene(source, guid);
+                Close();
+                HierarchyActions.NextUpdate(() => OpenScene(source, guid));
                 GUIUtility.ExitGUI();
             }
 
@@ -285,4 +305,3 @@ namespace HierarchyDecorator.Editor
         }
     }
 }
-#endif

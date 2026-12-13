@@ -1,0 +1,431 @@
+// Graphical regression suite for marked disposable projects only.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace HierarchyDecoratorCI
+{
+    public sealed class PanelPreview : EditorWindow
+    {
+        internal MethodInfo render;
+        private void OnGUI()
+        {
+            if (render == null)
+                return;
+            try { render.Invoke(null, null); }
+            catch (TargetInvocationException e) when (e.InnerException is ExitGUIException) { throw e.InnerException; }
+        }
+    }
+
+    public static class HierarchyProbe
+    {
+        private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public |
+            BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
+        private const string Output = "Logs/Series/";
+        private static readonly List<string> Checks = new List<string>();
+        private static readonly List<string> Errors = new List<string>();
+        private static readonly Dictionary<int, Rect> Rows = new Dictionary<int, Rect>();
+        private static readonly Type Window = typeof(EditorWindow).Assembly.GetType("UnityEditor.SceneHierarchyWindow", true);
+        private static readonly Type Settings = HD("HierarchyPreferences");
+        private static EditorWindow window;
+        private static object prefs, options;
+        private static double next;
+        private static IEnumerator steps;
+        private static Type HD(string name) => Type.GetType("VRCLearn.HierarchyDecorator.Editor." + name + ", VRCLearn.HierarchyDecorator.Editor", true);
+        private static object Call(object owner, string name, params object[] args) =>
+            (owner as Type ?? owner.GetType()).GetMethod(name, Any).Invoke(owner is Type ? null : owner, args);
+        private static object Field(object owner, string name) => owner.GetType().GetField(name, Any).GetValue(owner);
+        private static void Set(object owner, string name, object value) => owner.GetType().GetField(name, Any).SetValue(owner, value);
+        private static void Check(bool ok, string name)
+        {
+            if (!ok)
+                throw new InvalidOperationException(name);
+            Checks.Add("PASS " + name);
+        }
+
+        public static void Run()
+        {
+            if (!File.Exists("ProjectSettings/HierarchyProbe.enabled") || Application.isBatchMode)
+                throw new InvalidOperationException("Graphical Editor and disposable marker required.");
+            Directory.CreateDirectory(Output);
+            Application.logMessageReceived += OnLog;
+            steps = Steps();
+            next = EditorApplication.timeSinceStartup + 1.5;
+            EditorApplication.update += Tick;
+        }
+
+        private static void OnLog(string text, string stack, LogType type)
+        {
+            if (Errors.Count < 4 && (type == LogType.Error || type == LogType.Exception || type == LogType.Assert))
+                Errors.Add(text + "\n" + stack);
+        }
+
+        private static void Tick()
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.timeSinceStartup < next)
+                return;
+            try
+            {
+                if (steps.MoveNext())
+                {
+                    next = EditorApplication.timeSinceStartup + (float)steps.Current;
+                    return;
+                }
+            }
+            catch (Exception e) { Errors.Add(e.ToString()); }
+            EditorApplication.update -= Tick;
+            EditorApplication.hierarchyWindowItemOnGUI -= Observe;
+            Application.logMessageReceived -= OnLog;
+            File.WriteAllLines(Output + "results.txt", Checks.Concat(Errors));
+            EditorApplication.Exit(Errors.Count > 0 ? 1 : 0);
+        }
+
+        private static void Observe(int id, Rect row)
+        {
+            if (Event.current.type == EventType.Repaint && typeof(EditorWindow).Assembly.GetType("UnityEditor.GUIView")
+                .GetProperty("current", Any).GetValue(null) == typeof(EditorWindow).GetField("m_Parent", Any).GetValue(window))
+                Rows[id] = new Rect(GUIUtility.GUIToScreenPoint(row.position) - window.position.position, row.size);
+        }
+
+        private static GameObject Node(string name, GameObject parent = null, params Type[] components)
+        {
+            var go = new GameObject(name, components);
+            if (parent != null)
+                go.transform.SetParent(parent.transform, false);
+            return go;
+        }
+
+        private static void Click(Vector2 pos, EventModifiers modifiers = EventModifiers.None, int button = 0)
+        {
+            foreach (var t in new[] { EventType.MouseDown, EventType.MouseUp })
+                window.SendEvent(new Event { type = t, mousePosition = pos, button = button, modifiers = modifiers, clickCount = 1 });
+        }
+
+        private static void Send(EventType type, float x, float y = 9)
+        {
+            window.SendEvent(new Event { type = type, button = 0, mousePosition = new Vector2(x, y), clickCount = 1 });
+        }
+
+        private static IEnumerator Steps()
+        {
+            prefs = Settings.GetProperty("instance", Any).GetValue(null);
+            Call(prefs, "RestoreDefaults");
+            options = Field(prefs, "options");
+            ((IList)Field(prefs, "pins")).Clear();
+            ((IList)Field(prefs, "PaletteColors")).Clear();
+            Check((bool)Field(options, "lines") && (bool)Field(options, "navigation") && !(bool)Field(options, "shortcuts"), "Defaults");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GameObject avatar = Node("Luna", null, typeof(Animator), typeof(AudioSource));
+            var rig = Node("Armature", avatar, typeof(Rigidbody));
+            var spine = Node("Spine", rig, typeof(BoxCollider), typeof(BoxCollider));
+            var head = Node("Head", spine, typeof(Light));
+            var hand = Node("Hand.R", spine);
+            var wardrobe = Node("Wardrobe", avatar);
+            Node("Jacket", wardrobe, typeof(MeshFilter), typeof(MeshRenderer));
+            var accessory = Node("Ribbon", wardrobe, typeof(SphereCollider));
+            var fx = Node("Effects", avatar, typeof(ParticleSystem));
+            var stage = Node("--- STAGE");
+            Node("Camera", stage, typeof(Camera));
+            Node("Key Light", stage, typeof(Light));
+            Node("Fill Light", stage, typeof(Light));
+            var colors = Field(prefs, "RowColors");
+            Call(colors, "SetColor", rig, (Color)new Color32(103,151,233,255), true);
+            Call(colors, "SetColor", wardrobe, (Color)new Color32(130,181,107,255), true);
+            Call(colors, "SetColor", fx, (Color)new Color32(173,125,232,255), false);
+            Type kind = HD("RowKind");
+            Call(colors, "SetKind", wardrobe, Enum.Parse(kind,"Folder"));
+            Call(colors, "SetKind", stage, Enum.Parse(kind,"Divider"));
+            Check(Call(colors, "Kind", wardrobe).ToString() == "Folder" && Call(colors, "Kind", stage).ToString() == "Divider", "Visual group styles");
+            var pins = (IList)Field(prefs, "pins");
+            Check((bool)Call(prefs, "InsertBookmarks", new[] { rig, head, wardrobe, rig, null }, 0) && pins.Count == 3, "Multiple bookmarks and deduplication");
+            Check(!(bool)Call(prefs, "InsertBookmarks", new[] { head }, 0), "Duplicate rejected");
+            Check(EditorSceneManager.SaveScene(scene, "Assets/Avatar.unity"), "Save fixture");
+            Check(((string)Field(pins[0],"key")).StartsWith("GlobalObjectId_V1-"), "Unsaved pin acquires persistent identity");
+            object[] lookup = { rig, default(Color), false };
+            Check((bool)Call(colors, "TryGetColor", lookup) && (bool)lookup[2], "Region persists after first save");
+            string headKey = (string)Field(pins[1],"key");
+            Call(prefs, "MoveBookmark", headKey, 3);
+            Check((GameObject)Call(pins[2],"Resolve") == head, "Reorder pin");
+            Call(prefs, "RemoveBookmark", headKey);
+            Check(pins.Count == 2, "Remove pin");
+            Call(prefs, "InsertBookmarks", new[] { head }, 1);
+            Check(!(bool)Call(HD("ObjectPin"),"Accepts",AssetDatabase.LoadAssetAtPath<GameObject>("Assets/NoObject.prefab")), "Invalid pin rejected");
+            var actions = HD("HierarchyActions");
+            var strip = HD("ComponentStrip");
+            Check((int)Call(strip, "Collect", spine, options) == 1, "Stack components of the same type");
+            Set(options, "stackComponents", false);
+            Check((int)Call(strip, "Collect", spine, options) == 2, "Show component instances separately");
+            Set(options, "stackComponents", true);
+            Check(!(bool)Call(strip, "Switch", spine.transform, false), "No toggle on Transform");
+            var sample = Node("Native inspector eligibility", null,
+                typeof(EmptyToggleProbe), typeof(ActiveToggleProbe), typeof(ShadowedEnabledToggleProbe));
+            foreach (var behaviour in sample.GetComponents<MonoBehaviour>())
+            {
+                bool eligible = EditorUtility.GetObjectEnabled(behaviour) >= 0;
+                Check((bool)Call(strip, "Switch", behaviour, false) == eligible && behaviour.enabled != eligible,
+                    "Use Inspector eligibility for " + behaviour.GetType().Name);
+            }
+            Check(Call(HD("VrcComponentIcons"), "GetIcon", typeof(BoxCollider)) == null &&
+                Call(HD("ModularAvatarComponentIcons"), "GetIcon", typeof(ActiveToggleProbe), null) == null,
+                "No optional SDK icon on unrelated types");
+            Object.DestroyImmediate(sample);
+            var box = spine.GetComponent<BoxCollider>();
+            Undo.IncrementCurrentGroup();
+            Check((bool)Call(strip, "Switch", box, false) && !box.enabled, "Collider toggles");
+            Undo.FlushUndoRecordObjects();
+            Undo.IncrementCurrentGroup();
+            Undo.PerformUndo();
+            Check(box.enabled, "Component undo");
+            Undo.PerformRedo();
+            Check(!box.enabled, "Component redo");
+            box.enabled = true;
+            Selection.objects = new Object[] { hand, accessory };
+            Call(actions, "SetActive", hand, false, true);
+            Check(!hand.activeSelf && !accessory.activeSelf, "Shift scope");
+            Call(actions, "SetActive", hand, true, false);
+            Check(hand.activeSelf && !accessory.activeSelf, "Single scope");
+            accessory.SetActive(true);
+            Call(HD("HierarchyCanvas"),"SetLayer",rig,2,true);
+            Check(spine.layer == 2 && hand.layer == 2 && wardrobe.layer == 0,"Layer confined to branch");
+            Call(HD("HierarchyCanvas"),"SetLayer",rig,0,true);
+            var palette = HD("PaletteExchange");
+            var swatches = (IList)Field(prefs,"PaletteColors");
+            swatches.Add(new Color(0.75f,0.22f,0.35f));
+            string json = (string)Call(palette,"Export",prefs);
+            swatches.Clear();
+            Check((bool)Call(palette,"Import",prefs,json) && swatches.Count == 1, "Palette round trip");
+            Check((bool)Call(palette,"Import",prefs,json) && swatches.Count == 1, "Palette merge is idempotent");
+            Check(!(bool)Call(palette,"Import",prefs,"{}") && swatches.Count == 1, "Invalid palette leaves data intact");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(spine,"Assets/Joint.prefab");
+            Check(!(bool)Call(HD("ObjectPin"),"Accepts",prefab), "Prefab assets rejected");
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            var collider = instance.GetComponent<BoxCollider>();
+            Check((bool)Call(strip,"Switch",collider,false) && PrefabUtility.GetPropertyModifications(instance)
+                .Any(m => m.propertyPath == "m_Enabled" && m.value == "0"), "Prefab component override");
+            Call(actions,"SetActive",instance,false,false);
+            Check(PrefabUtility.GetPropertyModifications(instance).Any(m => m.propertyPath=="m_IsActive" && m.value=="0"), "Prefab active override");
+            Object.DestroyImmediate(instance);
+            EditorSceneManager.SaveScene(scene);
+            Selection.activeGameObject = head;
+            window = (EditorWindow)ScriptableObject.CreateInstance(Window);
+            window.ShowUtility();
+            window.position = new Rect(70, 80, 430, 420);
+            window.Focus();
+            EditorApplication.hierarchyWindowItemOnGUI += Observe;
+            yield return 1f;
+            var tree = Window.GetProperty("sceneHierarchy", Any).GetValue(window);
+            foreach (var obj in new[] { avatar, stage })
+                Call(tree,"SetExpandedRecursive",obj.GetInstanceID(),true);
+            window.Repaint();
+            yield return 1f;
+            var bar = window.rootVisualElement.Q<IMGUIContainer>("HierarchyDecorator.Navigation");
+            Check(bar != null && bar.resolvedStyle.display == DisplayStyle.Flex && bar.worldBound.width > 230, "Object toolbar attached");
+            Check(bar.panel.Pick(bar.worldBound.center) == bar, "Toolbar accepts pointer events");
+            Check(Rows.ContainsKey(spine.GetInstanceID()),"Nested row visible");
+            Capture("hierarchy",window);
+            DragAndDrop.PrepareStartDrag();
+            DragAndDrop.objectReferences = new Object[] { prefab, rig, head };
+            Send(EventType.DragUpdated, 122);
+            Send(EventType.DragPerform, 122);
+            Check(pins.Count == 3, "Dropping asset and existing pins changes nothing");
+            DragAndDrop.PrepareStartDrag();
+            DragAndDrop.objectReferences = new Object[] { fx, fx.transform, prefab };
+            Send(EventType.DragUpdated, 100);
+            Send(EventType.DragPerform, 100);
+            yield return 0.4f;
+            Check(pins.Count == 4 && (GameObject)Call(pins[0],"Resolve") == fx,
+                "Drop accepts a scene object once at the selected gap");
+            Send(EventType.MouseDown, 145);
+            Send(EventType.MouseDrag, window.position.width - 24);
+            Send(EventType.MouseUp, window.position.width - 24);
+            yield return 0.4f;
+            Check((GameObject)Call(pins[3],"Resolve") == fx, "Drag pin to end of strip");
+            Click(new Vector2(window.position.width - 45, 9), EventModifiers.None, 2);
+            yield return 0.4f;
+            Check(pins.Count == 3 && fx != null && Selection.activeGameObject == head, "Middle click removes only the pin");
+            Click(new Vector2(87, Rows[avatar.GetInstanceID()].center.y - 16));
+            EditorWindow sceneMenu = null;
+            double sceneMenuDeadline = EditorApplication.timeSinceStartup + 3;
+            while (sceneMenu == null && EditorApplication.timeSinceStartup < sceneMenuDeadline)
+            {
+                yield return 0.1f;
+                sceneMenu = Resources.FindObjectsOfTypeAll(HD("HierarchySceneMenu+ScenePopup")).OfType<EditorWindow>()
+                    .FirstOrDefault(w => w.rootVisualElement.panel != null);
+            }
+            yield return 0.3f;
+            Check(sceneMenu != null && Mathf.Abs(sceneMenu.position.x - window.position.x) < window.position.width &&
+                Mathf.Abs(sceneMenu.position.y - window.position.y) < 100, "Click scene title opens nearby scene list " + window.position + " -> " + (sceneMenu != null ? sceneMenu.position.ToString() : "missing"));
+            Capture("scenes", sceneMenu);
+            sceneMenu.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Escape });
+            yield return 0.25f;
+            Check(sceneMenu == null && scene.IsValid(), "Escape closes scene picker without switching");
+            window.Focus();
+            yield return 0.4f;
+            var r = Rows[hand.GetInstanceID()];
+            Click(new Vector2(r.xMax - 10, r.center.y));
+            yield return 0.3f;
+            Check(!hand.activeSelf && Selection.activeGameObject == head, "Native activation click preserves selection");
+            hand.SetActive(true);
+            // Keep the first object in the gesture selected and its Transform visible in the Inspector.
+            Selection.activeGameObject = hand;
+            yield return 0.4f;
+            Set(options, "swipe", true);
+            Set(options, "dot", true);
+            Set(options, "depth", Enum.Parse(HD("SwipeDepth"), "Same"));
+            var peer = Rows[head.GetInstanceID()];
+            var parent = Rows[spine.GetInstanceID()];
+            Send(EventType.MouseDown, r.xMax - 10, r.center.y);
+            Send(EventType.MouseDrag, peer.xMax - 10, peer.center.y);
+            Send(EventType.MouseDrag, parent.xMax - 10, parent.center.y);
+            Send(EventType.MouseDrag, peer.xMax - 10, peer.center.y);
+            Send(EventType.MouseUp, peer.xMax - 10, peer.center.y);
+            yield return 0.4f;
+            Check(!head.activeSelf && !hand.activeSelf && spine.activeSelf, "Dot swipe respects depth and visits only once");
+            Undo.PerformUndo();
+            yield return 0.3f;
+            Check(head.activeSelf && hand.activeSelf, "Undo restores the whole swipe");
+            Check(Selection.activeGameObject == hand, "Swipe and undo preserve the selected starting object");
+            Selection.activeGameObject = head;
+            yield return 0.4f;
+            Set(options, "swipe", false);
+            Set(options, "dot", false);
+            r = Rows[spine.GetInstanceID()];
+            Click(new Vector2(r.xMax - 27, r.center.y));
+            yield return 0.3f;
+            Check(spine.GetComponents<BoxCollider>().All(c => !c.enabled), "Native stacked component click");
+            Click(new Vector2(r.xMax - 27, r.center.y));
+            yield return 0.3f;
+            Check(spine.GetComponents<BoxCollider>().All(c => c.enabled), "Stacked click reads current state");
+            Click(new Vector2(430 - 23 - 30, 9));
+            yield return 0.5f;
+            Check(Selection.activeGameObject == wardrobe, "Native click reveals bookmarked object");
+            r = Rows[wardrobe.GetInstanceID()];
+            Click(new Vector2(r.x+38, r.center.y), EventModifiers.Alt);
+            yield return 0.5f;
+            var popup = Resources.FindObjectsOfTypeAll(HD("GameObjectIconWindow")).OfType<EditorWindow>().FirstOrDefault();
+            Check(popup != null, "Alt-click palette");
+            Capture("palette",popup);
+            popup.Close();
+            window.Focus();
+            yield return 0.4f;
+            r = Rows[rig.GetInstanceID()];
+            Click(new Vector2(r.xMax - 27,r.center.y),EventModifiers.Alt);
+            EditorWindow inspector = null;
+            double timeout = EditorApplication.timeSinceStartup + 4;
+            while (inspector == null && EditorApplication.timeSinceStartup < timeout)
+            {
+                yield return 0.2f;
+                inspector = Resources.FindObjectsOfTypeAll(HD("ComponentInspectorWindow")).OfType<EditorWindow>()
+                    .FirstOrDefault(w => w.rootVisualElement.panel != null && w.rootVisualElement.childCount > 0);
+            }
+            yield return 0.35f;
+            Check(inspector != null, "Alt-click component inspector");
+            Capture("inspector",inspector);
+            inspector.Close();
+            window.Focus();
+            Call(actions,"Isolate",window,rig);
+            yield return 0.5f;
+            var expanded = (int[])Call(tree,"GetExpandedIDs");
+            Check(expanded.Contains(rig.GetInstanceID()) && !expanded.Contains(wardrobe.GetInstanceID()),"Isolate branch");
+            Call(actions,"Collapse",window);
+            yield return 0.5f;
+            Check(!((int[])Call(tree,"GetExpandedIDs")).Contains(avatar.GetInstanceID()), "Collapse branches");
+            window.position = new Rect(70,80,215,340);
+            window.Repaint();
+            yield return 0.6f;
+            Capture("narrow",window);
+            Click(new Vector2(215 - 23 - 12,9));
+            yield return 0.5f;
+            var list = Resources.FindObjectsOfTypeAll(HD("ObjectBookmarks+Overflow")).OfType<EditorWindow>().FirstOrDefault();
+            Check(list != null, "Overflow opens");
+            Capture("overflow",list);
+            list.Close();
+            window.Focus();
+            yield return 0.4f;
+            Click(new Vector2(window.position.width - 11,9));
+            yield return 0.5f;
+            Check(bar.resolvedStyle.display == DisplayStyle.None &&
+                (bool)Window.GetProperty("hasSearchFilterFocus",Any).GetValue(window), "Native search revealed");
+            window.SendEvent(new Event {type=EventType.KeyDown,keyCode=KeyCode.Escape});
+            yield return 0.6f;
+            Check(bar.resolvedStyle.display == DisplayStyle.Flex, "Escape restores toolbar");
+            Set(options,"navigation",false);
+            Set(options,"collapse",false);
+            Call(prefs,"Persist");
+            yield return 0.4f;
+            Check(window.rootVisualElement.Q<IMGUIContainer>("HierarchyDecorator.Navigation") == null, "Toolbar fully detaches");
+            Call(prefs,"RestoreDefaults");
+            yield return 0.5f;
+            Check(pins.Count == 3 && swatches.Count == 1,"Restore keeps bookmarks and palette");
+            window.Close();
+            EditorApplication.hierarchyWindowItemOnGUI -= Observe;
+            var preview=ScriptableObject.CreateInstance<PanelPreview>();
+            preview.ShowUtility();
+            preview.position = new Rect(80,80,490,620);
+            foreach(string product in new[]{"HierarchyDecorator","ProjectDecorator"})
+            {
+                Type provider=Type.GetType("VRCLearn."+product+".Editor."+product+"Preferences, VRCLearn."+product+".Editor");
+                if(provider==null && product=="ProjectDecorator")continue;
+                preview.render=provider.GetMethod("Render", Any);
+                object panel=provider.GetField("Panel",Any).GetValue(null);
+                for(int i=0;i<((string[])Field(panel,"pages")).Length;i++)
+                {
+                    Set(panel,"page",i);
+                    preview.Repaint();
+                    yield return 0.45f;
+                    Capture(product+i,preview);
+                }
+                Set(panel,"page",0);
+                preview.position = new Rect(80,80,283,620);
+                preview.Repaint();
+                yield return 0.4f;
+                Capture(product+"Narrow",preview);
+                preview.position = new Rect(80,80,490,620);
+                Check(preview.render != null,product+" settings rendered");
+            }
+            preview.Close();
+            scene=EditorSceneManager.OpenScene("Assets/Avatar.unity");
+            var resolved=Call(pins[0],"Resolve") as GameObject;
+            Check(resolved!=null && resolved.name=="Armature","Object bookmark reopens after scene reload");
+            Check(Call(colors,"Kind",Call(pins[2],"Resolve")).ToString()=="Folder","Row style survives reopen");
+            Check(!scene.isDirty,"Personalizations leave fixture clean");
+        }
+
+
+        private static void Capture(string name, EditorWindow targetWindow)
+        {
+            float scale = EditorGUIUtility.pixelsPerPoint;
+            int width = Mathf.RoundToInt(targetWindow.position.width * scale), height = Mathf.RoundToInt(targetWindow.position.height * scale);
+            object view = typeof(EditorWindow).GetField("m_Parent", Any).GetValue(targetWindow);
+            var target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
+            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            RenderTexture previous = RenderTexture.active;
+            try
+            {
+                typeof(EditorWindow).Assembly.GetType("UnityEditor.GUIView", true).GetMethod("GrabPixels", Any).Invoke(view, new object[] {target, new Rect(0, 0, width, height)});
+                RenderTexture.active = target;
+                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                Color32[] pixels = texture.GetPixels32(), flipped = new Color32[pixels.Length];
+                for (int row = 0; row < height; row++)
+                    Array.Copy(pixels, row * width, flipped, (height - row - 1) * width, width);
+                texture.SetPixels32(flipped);
+                texture.Apply();
+                File.WriteAllBytes(Output + name + ".png", texture.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Object.DestroyImmediate(texture);
+            }
+        }
+    }
+}

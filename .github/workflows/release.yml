@@ -50,7 +50,7 @@ jobs:
           fi
           gh release create "$RELEASE_TAG" Output~/Release/*.zip Output~/Release/*.unitypackage Output~/Release/package.json Output~/Release/SHA256SUMS.txt \
             --verify-tag --target "$RELEASE_REVISION" \
-            --title "Hierarchy Decorator $RELEASE_TAG" --notes-file Output~/Release/release-notes.md
+            --title "HierarchyDecorator $RELEASE_TAG" --notes-file Output~/Release/release-notes.md
       - name: Refresh the default-branch VPM website
         env:
           GH_TOKEN: ${{ github.token }}

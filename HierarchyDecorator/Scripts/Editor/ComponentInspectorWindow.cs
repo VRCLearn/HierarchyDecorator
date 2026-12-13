@@ -1,12 +1,10 @@
 using System.Reflection;
 using UnityEditor;
 using UnityEngine;
-#if UNITY_2022_1_OR_NEWER
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
-#endif
 
-namespace HierarchyDecorator.Editor
+namespace VRCLearn.HierarchyDecorator.Editor
 {
     internal sealed class ComponentInspectorWindow : EditorWindow
     {
@@ -17,11 +15,9 @@ namespace HierarchyDecorator.Editor
         private const float HeaderActionSize = 20f;
         private const float HeaderActionInset = 4f;
         private const string PinArtworkGuid = "d923819116e649d19aa008678a36a26b";
-#if UNITY_2022_1_OR_NEWER
         private const float FrameWidth = 1f;
         private const float BodyPadding = 5f;
         private static ComponentInspectorWindow pendingWindow;
-#endif
         private static ComponentInspectorWindow transientWindow;
         private static GUIStyle closeButtonStyle;
         private static GUIContent closeButtonContent;
@@ -39,20 +35,15 @@ namespace HierarchyDecorator.Editor
         [SerializeField] private bool pinned;
         [SerializeField] private Rect popupBounds;
         private UnityEditor.Editor inspector;
-        private GUIContent title;
+        private GUIContent headerLabel;
         private Texture titleIcon;
         private Vector2 pointerStart;
         private Vector2 windowStart;
         private bool boundsQueued;
-#if UNITY_2022_1_OR_NEWER
         private InspectorElement fields;
         private VisualElement measuringArea;
         private Vector2 openingAnchor;
         private bool openingQueued;
-#endif
-#if !UNITY_2022_1_OR_NEWER
-        private Vector2 scroll;
-#endif
 
         internal static Vector2 GetAnchor(Rect icon)
         {
@@ -66,10 +57,8 @@ namespace HierarchyDecorator.Editor
 
         internal static void Open(Component component, Vector2 anchor)
         {
-#if UNITY_2022_1_OR_NEWER
             EditorWindow source = focusedWindow;
-#endif
-            EditorApplication.delayCall += () =>
+            HierarchyActions.NextUpdate(() =>
             {
                 if (component == null)
                     return;
@@ -78,15 +67,11 @@ namespace HierarchyDecorator.Editor
                 window.component = component;
                 window.minSize = new Vector2(Width, MinHeight);
                 window.maxSize = new Vector2(Width, MaxHeight);
-#if UNITY_2022_1_OR_NEWER
                 if (pendingWindow != null)
                     DestroyImmediate(pendingWindow);
                 pendingWindow = window;
                 window.MeasureBeforeShowing(source, anchor);
-#else
-                window.ShowAt(anchor, 300f);
-#endif
-            };
+            });
         }
 
         private void ShowAt(Vector2 anchor, float height)
@@ -100,7 +85,6 @@ namespace HierarchyDecorator.Editor
             ShowPopup();
         }
 
-#if UNITY_2022_1_OR_NEWER
         private void MeasureBeforeShowing(EditorWindow source, Vector2 anchor)
         {
             openingAnchor = anchor;
@@ -145,11 +129,12 @@ namespace HierarchyDecorator.Editor
                 return;
 
             openingQueued = true;
-            EditorApplication.delayCall += ShowMeasured;
+            EditorApplication.update += ShowMeasured;
         }
 
         private void ShowMeasured()
         {
+            EditorApplication.update -= ShowMeasured;
             if (pendingWindow != this || component == null)
                 return;
 
@@ -166,11 +151,12 @@ namespace HierarchyDecorator.Editor
         private void OnMeasuringAreaDetached(DetachFromPanelEvent evt)
         {
             if (evt.target == measuringArea)
-                EditorApplication.delayCall += DiscardMeasurement;
+                EditorApplication.update += DiscardMeasurement;
         }
 
         private void DiscardMeasurement()
         {
+            EditorApplication.update -= DiscardMeasurement;
             if (pendingWindow == this)
                 DestroyImmediate(this);
         }
@@ -270,44 +256,22 @@ namespace HierarchyDecorator.Editor
         {
             return Mathf.Clamp(Mathf.Ceil(HeaderHeight + contentHeight + 2f * (FrameWidth + BodyPadding)), MinHeight, MaxHeight);
         }
-#else
-        private void OnGUI()
-        {
-            if (component == null)
-                return;
-
-            DrawHeader();
-            GUILayout.Space(HeaderHeight);
-            UnityEditor.Editor.CreateCachedEditor(component, null, ref inspector);
-            using (var view = new EditorGUILayout.ScrollViewScope(scroll))
-            {
-                scroll = view.scrollPosition;
-                inspector.OnInspectorGUI();
-            }
-        }
-#endif
 
         private void DrawHeader()
         {
             if (component == null)
                 return;
 
-            if (title == null)
+            if (headerLabel == null)
             {
-                title = new GUIContent(ObjectNames.GetInspectorTitle(component));
-                var item = new ComponentItem(component);
-                if (!item.IsNullComponent)
-                    titleIcon = item.Content.image;
+                headerLabel = new GUIContent(ObjectNames.GetInspectorTitle(component));
+                titleIcon = ComponentStrip.Icon(component);
                 if (titleIcon == null)
                     titleIcon = EditorGUIUtility.ObjectContent(component, component.GetType()).image;
             }
 
             var header = new Rect(0f, 0f, popupBounds.width, HeaderHeight);
-#if UNITY_2022_1_OR_NEWER
             header.width -= 2f * FrameWidth;
-#else
-            GUI.Box(header, GUIContent.none, EditorStyles.toolbar);
-#endif
             var closeArea = new Rect(header.xMax - HeaderActionInset - HeaderActionSize,
                 header.center.y - HeaderActionSize * 0.5f, HeaderActionSize, HeaderActionSize);
             if (DrawCloseButton(closeArea))
@@ -329,7 +293,7 @@ namespace HierarchyDecorator.Editor
             {
                 bool active = EditorGUI.Toggle(new Rect(7f, 4f, 16f, 16f), enabled != 0);
                 if (active != (enabled != 0))
-                    new ComponentItem(component).SetActive(active);
+                    ComponentStrip.Switch(component, active);
                 titleX = 26f;
             }
 
@@ -340,7 +304,7 @@ namespace HierarchyDecorator.Editor
                 GUI.DrawTexture(new Rect(titleX, (HeaderHeight - 16f) * 0.5f, 16f, 16f), titleIcon, ScaleMode.ScaleToFit);
                 titleArea.xMin += 20f;
             }
-            EditorGUI.LabelField(titleArea, title, EditorStyles.boldLabel);
+            EditorGUI.LabelField(titleArea, headerLabel, EditorStyles.boldLabel);
             HandleDrag(dragArea);
         }
 
@@ -373,7 +337,7 @@ namespace HierarchyDecorator.Editor
         private static void DrawPin(Vector2 center, bool pinned)
         {
             if (pinArtwork == null)
-                pinArtwork = AssetUtility.LoadAssetFromGUID<Texture2D>(PinArtworkGuid);
+                pinArtwork = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(PinArtworkGuid));
             if (pinArtwork == null)
                 return;
 
@@ -467,11 +431,12 @@ namespace HierarchyDecorator.Editor
                 return;
 
             boundsQueued = true;
-            EditorApplication.delayCall += ApplyBounds;
+            EditorApplication.update += ApplyBounds;
         }
 
         private void ApplyBounds()
         {
+            EditorApplication.update -= ApplyBounds;
             boundsQueued = false;
             if (this != null)
                 position = popupBounds;
@@ -522,9 +487,8 @@ namespace HierarchyDecorator.Editor
 
         private void OnDisable()
         {
-#if UNITY_2022_1_OR_NEWER
-            EditorApplication.delayCall -= ShowMeasured;
-            EditorApplication.delayCall -= DiscardMeasurement;
+            EditorApplication.update -= ShowMeasured;
+            EditorApplication.update -= DiscardMeasurement;
             if (measuringArea != null)
             {
                 measuringArea.UnregisterCallback<DetachFromPanelEvent>(OnMeasuringAreaDetached);
@@ -532,8 +496,7 @@ namespace HierarchyDecorator.Editor
             }
             if (pendingWindow == this)
                 pendingWindow = null;
-#endif
-            EditorApplication.delayCall -= ApplyBounds;
+            EditorApplication.update -= ApplyBounds;
             EditorApplication.update -= CheckFocus;
             if (transientWindow == this)
                 transientWindow = null;

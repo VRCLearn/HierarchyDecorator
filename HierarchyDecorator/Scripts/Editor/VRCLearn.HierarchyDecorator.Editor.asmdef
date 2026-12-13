@@ -1,5 +1,6 @@
 {
     "name": "VRCLearn.HierarchyDecorator.Editor",
+    "rootNamespace": "VRCLearn.HierarchyDecorator.Editor",
     "references": [],
     "includePlatforms": [
         "Editor"

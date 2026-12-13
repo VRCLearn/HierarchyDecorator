@@ -14,8 +14,7 @@ namespace HierarchyDecoratorCI
     {
         private const string Folder = "Assets/SceneSwitchFixture";
         private static readonly List<string> Checks = new List<string>();
-        private static readonly MethodInfo Open = typeof(HierarchyDecorator.Editor.Settings).Assembly
-            .GetType("HierarchyDecorator.Editor.HierarchySceneMenu", true)
+        private static readonly MethodInfo Open = Type.GetType("VRCLearn.HierarchyDecorator.Editor.HierarchySceneMenu, VRCLearn.HierarchyDecorator.Editor", true)
             .GetMethod("OpenScene", BindingFlags.Static | BindingFlags.NonPublic);
 
         [Serializable]

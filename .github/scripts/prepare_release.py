@@ -18,7 +18,7 @@ def release_notes(version: str) -> str:
         changelog, re.MULTILINE | re.DOTALL)
     if match is None or not match.group(1).strip():
         raise ValueError("Changelog must contain release notes for the exact package version.")
-    return f"Hierarchy Decorator {version}\n\n" + match.group(1).strip() + "\n"
+    return f"HierarchyDecorator {version}\n\n" + match.group(1).strip() + "\n"
 
 
 def prepare(output: Path, tag: str, repository: str, revision: str) -> dict:

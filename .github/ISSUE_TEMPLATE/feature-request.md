@@ -1,14 +1,18 @@
 ---
-name: Feature Request
-about: Suggest an idea for this project
-title: Feature Request
-labels: ''
-assignees: ''
-
+name: Hierarchy workflow idea
+about: Suggest a change to HierarchyDecorator
+title: ''
+labels: enhancement
 ---
 
-**Feature Description**
-A clear and concise description of what the feature is.
+## Workflow
 
-**Reason for feature**
-A clear and concise explanation of why this feature would be beneficial and extends Hierarchy Decorators functionality.
+What do you need to find or change in the Hierarchy? Describe the steps you use today.
+
+## Proposed interaction
+
+Describe the control or shortcut you would use, how it should behave on multiple objects, and whether it changes a scene or only a personal preference.
+
+## Other tools
+
+Mention any built-in Unity actions or extensions that share this gesture or screen space.

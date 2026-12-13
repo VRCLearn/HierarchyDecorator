@@ -22,9 +22,9 @@ UNITY_ROOT = "Assets/VRCLearn/HierarchyDecorator"
 UNITY_GZIP_FILENAME = "archtemp.tar"
 GUID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/" + REPOSITORY)
 ROOT_GUID = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/" + REPOSITORY + "#" + UNITY_ROOT).hex
-LICENSE_DECLARATION = "MIT"
+LICENSE_DECLARATION = "MIT OR Apache-2.0"
 DIRECTORIES = ("HierarchyDecorator",)
-ROOT_FILES = ("package.json", "LICENSE.md", "README.md", "CHANGELOG.md")
+ROOT_FILES = ("package.json", "LICENSE.md", "LICENSE-MIT.md", "LICENSE-APACHE.md", "NOTICE.md", "README.md", "CHANGELOG.md")
 EXCLUDED = {"__pycache__", "fixtures", "testfixtures"}
 
 
@@ -73,13 +73,14 @@ def staged_manifest(output: Path, download_url: str | None, repository: str | No
     if manifest.get("name") != PACKAGE_ID or manifest.get("vpmDependencies") != {}:
         raise ValueError("The package must declare its VRCLearn identity with no VPM dependencies.")
     if manifest.get("license") != LICENSE_DECLARATION:
-        raise ValueError("The package must retain the upstream MIT license.")
-    if manifest.get("legacyPackages") != ["com.wooshii.hierarchydecorator"] or "zipSHA256" in manifest:
-        raise ValueError("Only the former package is replaced; ZIP hashes belong in the listing.")
+        raise ValueError("The package must declare MIT OR Apache-2.0 licensing.")
+    if "legacyPackages" in manifest or "legacyFiles" in manifest or "zipSHA256" in manifest:
+        raise ValueError("This standalone package replaces no other packages or files; ZIP hashes belong in the listing.")
     if not re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", manifest.get("version", "")):
         raise ValueError("Package version must be a numeric stable semantic version.")
     author = manifest.get("author", {})
-    if not isinstance(author, dict) or not author.get("name") or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", author.get("email", "")):
+    if not isinstance(author, dict) or not isinstance(author.get("name"), str) or not author["name"].strip() or \
+            not isinstance(author.get("email"), str) or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", author["email"]):
         raise ValueError("The source manifest must declare its real author name and email.")
     if repository is not None or revision is not None:
         if repository != REPOSITORY:
@@ -91,8 +92,6 @@ def staged_manifest(output: Path, download_url: str | None, repository: str | No
     legacy = manifest.get("legacyFolders", {})
     if legacy and legacy != {UNITY_ROOT: ROOT_GUID}:
         raise ValueError("Legacy folder migration must target only this package's own Assets folder and GUID.")
-    if manifest.get("legacyFiles"):
-        raise ValueError("This package does not migrate legacy files from other packages.")
     manifest["legacyFolders"] = {UNITY_ROOT: ROOT_GUID}
     archive_name = f"{PACKAGE_ID}-{manifest['version']}.zip"
     expected_url = f"https://github.com/{REPOSITORY}/releases/download/{manifest['version']}/{archive_name}"
@@ -148,9 +147,20 @@ def source_assets(manifest: dict) -> list[Asset]:
             raise ValueError("Package source contains duplicate GUIDs.")
         seen.add(guid)
     files = {asset.path: asset.content for asset in assets}
-    license_text = files.get(UNITY_ROOT + "/LICENSE.md", b"")
-    if b"Damian Slocombe" not in license_text or b"Permission is hereby granted, free of charge" not in license_text:
-        raise ValueError("The complete upstream MIT license and copyright notice must remain in the release.")
+    mit = files.get(UNITY_ROOT + "/LICENSE-MIT.md", b"")
+    apache = files.get(UNITY_ROOT + "/LICENSE-APACHE.md", b"")
+    notice = files.get(UNITY_ROOT + "/NOTICE.md", b"")
+    if any(text not in mit for text in (b"Copyright (c) 2026 VRCLearn",
+                                       b"Permission is hereby granted, free of charge",
+                                       b"THE SOFTWARE IS PROVIDED")):
+        raise ValueError("The complete MIT license and copyright notice must remain in the release.")
+    if any(text not in apache for text in (b"Apache License", b"Version 2.0", b"END OF TERMS AND CONDITIONS")):
+        raise ValueError("The complete Apache License 2.0 must remain in the release.")
+    if any(text not in notice for text in (REPOSITORY.split("/")[-1].encode(), b"Copyright (c) 2026 VRCLearn",
+                                            LICENSE_DECLARATION.encode())):
+        raise ValueError("The NOTICE must identify the package, copyright and both license options.")
+    if LICENSE_DECLARATION.encode() not in files[UNITY_ROOT + "/LICENSE.md"]:
+        raise ValueError("The license index must offer both licenses.")
     return assets
 
 
@@ -270,7 +280,8 @@ def build(output: Path, download_url: str | None = None, repository: str | None 
     sha256 = hashlib.sha256(archive.read_bytes()).hexdigest()
     unity_sha256 = hashlib.sha256(unitypackage.read_bytes()).hexdigest()
     (output / "package.json").write_bytes(encode_json(manifest))
-    (output / "SHA256SUMS.txt").write_text(f"{sha256}  {archive.name}\n{unity_sha256}  {unitypackage.name}\n", encoding="utf-8", newline="\n")
+    manifest_sha256 = hashlib.sha256((output / "package.json").read_bytes()).hexdigest()
+    (output / "SHA256SUMS.txt").write_text(f"{sha256}  {archive.name}\n{unity_sha256}  {unitypackage.name}\n{manifest_sha256}  package.json\n", encoding="utf-8", newline="\n")
     return {"version": manifest["version"], "archive": str(archive), "unitypackage": str(unitypackage),
             "manifest": str(output / "package.json"), "sha256": sha256, "unitypackageSha256": unity_sha256,
             "rootGuid": ROOT_GUID, "hostedListing": bool(download_url)}
