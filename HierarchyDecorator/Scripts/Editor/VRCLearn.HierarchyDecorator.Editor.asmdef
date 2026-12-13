@@ -1,16 +1,6 @@
 {
     "name": "VRCLearn.HierarchyDecorator.Editor",
     "rootNamespace": "VRCLearn.HierarchyDecorator.Editor",
-    "references": [],
-    "includePlatforms": [
-        "Editor"
-    ],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
-    "noEngineReferences": false
+    "includePlatforms": ["Editor"],
+    "references": []
 }

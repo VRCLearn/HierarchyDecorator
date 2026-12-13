@@ -21,6 +21,8 @@ class DistributionTests(unittest.TestCase):
         self.package = self.root / "source"
         self.package.mkdir()
         self.manifest = json.loads((builder.ROOT / "package.json").read_text(encoding="utf-8"))
+        major, minor, patch_number = self.manifest["version"].split(".")
+        self.next_patch = f"{major}.{minor}.{int(patch_number) + 1}"
         for filename in builder.ROOT_FILES:
             (self.package / filename).write_bytes((builder.ROOT / filename).read_bytes())
             (self.package / (filename + ".meta")).write_bytes((builder.ROOT / (filename + ".meta")).read_bytes())
@@ -118,7 +120,7 @@ class DistributionTests(unittest.TestCase):
                  {"vpmDependencies": {"com.vrchat.avatars": "1.0.0"}},
                  {"legacyPackages": ["another.package"]},
                  {"legacyPackages": []}, {"legacyFiles": {}}, {"zipSHA256": "a" * 64},
-                 {"legacyFolders": {"Assets/HierarchyDecorator": "a" * 32}},
+                 {"legacyFolders": {"Assets/UnrelatedPackage": "a" * 32}},
                  {"legacyFolders": {builder.UNITY_ROOT: "a" * 32}},
                  {"url": "https://example.test/other.zip"})
         for override in cases:
@@ -143,6 +145,18 @@ class DistributionTests(unittest.TestCase):
             path.write_bytes(original)
         self.assertFalse((self.root / "release").exists())
 
+    def test_license_section_resolves_within_the_package(self):
+        readme = (self.package / "README.md").read_text(encoding="utf-8")
+        section = readme.split("## License\n", 1)[1].split("\n## ", 1)[0]
+        targets = re.findall(r"\]\(([^)]+)\)", section)
+        self.assertEqual(set(targets), {"LICENSE.md", "LICENSE-MIT.md", "LICENSE-APACHE.md", "NOTICE.md"})
+        for target in targets:
+            self.assertTrue((self.package / target).is_file(), target)
+
+        grant = (self.package / "LICENSE-MIT.md").read_text(encoding="utf-8")
+        publishers = re.findall(r"^Copyright \(c\) \d{4} (.+)$", grant, re.MULTILINE)
+        self.assertEqual(publishers, [self.manifest["author"]["name"]])
+
     def test_requires_the_author_name_and_email_for_vpm(self):
         for author in ({"name": "VRCLearn"}, {"name": "VRCLearn", "email": "invalid"},
                        {"name": "VRCLearn", "email": None}, {"name": "", "email": "a@example.test"},
@@ -162,7 +176,7 @@ class DistributionTests(unittest.TestCase):
         (self.package / "CHANGELOG.md").write_text(
             "## Unreleased\n\n- Future work.\n\n## [" + version + "] - 2026-10-19\n\n" +
             release_text + "\n\n## [0.0.1]\n\n- Previous release.\n", encoding="utf-8")
-        for tag in ("v" + version, "0.12.1", "main", None):
+        for tag in ("v" + version, self.next_patch, "main", None):
             with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "tag"):
                 prepare_release.prepare(self.root / "release", tag, builder.REPOSITORY, "ab" * 20)
         prepare_release.prepare(self.root / "release", version, builder.REPOSITORY, "ab" * 20)
@@ -205,7 +219,7 @@ class DistributionTests(unittest.TestCase):
                    "digest": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()} for path in paths]
         release = {"tag_name": self.manifest["version"], "draft": False, "prerelease": False, "assets": assets}
         check_existing_release.validate(release, output)
-        for override in ({"draft": True}, {"prerelease": True}, {"tag_name": "0.12.1"}, {"assets": assets[:-1]}):
+        for override in ({"draft": True}, {"prerelease": True}, {"tag_name": self.next_patch}, {"assets": assets[:-1]}):
             with self.subTest(override=override), self.assertRaises(ValueError):
                 check_existing_release.validate(dict(release, **override), output)
         assets[0]["digest"] = "sha256:" + "0" * 64

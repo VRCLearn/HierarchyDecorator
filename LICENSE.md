@@ -6,4 +6,4 @@ Choose either the [MIT License](LICENSE-MIT.md) or the [Apache License, Version 
 
 SPDX-License-Identifier: MIT OR Apache-2.0
 
-See [NOTICE.md](NOTICE.md) for scope. Earlier releases retain their own license terms.
+[NOTICE.md](NOTICE.md) describes which code and artwork these licenses cover.

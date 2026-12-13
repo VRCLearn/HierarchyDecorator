@@ -51,4 +51,4 @@ Row colors, grouping, object bookmarks and display options live in `UserSettings
 
 ## License
 
-Choose [MIT](LICENSE-MIT.md) or [Apache-2.0](LICENSE-APACHE.md) for the current implementation. See [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md) for scope. [Historical releases](https://github.com/VRCLearn/HierarchyDecorator/blob/main/Documentation~/History.md) keep their own license terms.
+VRCLearn offers HierarchyDecorator under your choice of [MIT](LICENSE-MIT.md) or [Apache-2.0](LICENSE-APACHE.md). See [LICENSE.md](LICENSE.md) for the license declaration and [NOTICE.md](NOTICE.md) for the scope of the grant.
