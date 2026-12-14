@@ -14,6 +14,35 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private const string Root = "UnityDecorator";
         private readonly Tool[] tools;
 
+        internal static readonly Color32 Animation = new Color32(232, 117, 117, 255);
+        internal static readonly Color32 Hierarchy = new Color32(90, 196, 163, 255);
+        internal static readonly Color32 Project = new Color32(107, 186, 227, 255);
+        internal static readonly Color32 Inspector = new Color32(235, 203, 101, 255);
+
+        private static Color AccentFor(string name)
+        {
+            switch (name)
+            {
+                case "AnimationDecorator": return Animation;
+                case "HierarchyDecorator": return Hierarchy;
+                case "ProjectDecorator": return Project;
+                case "InspectorDecorator": return Inspector;
+                default: return Color.gray;
+            }
+        }
+
+        private const string MarkGuid = "ba53e1a502214c6b9cce0c7857d8de6d";
+        private Texture2D mark;
+
+        private void DrawMark(Rect header)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (mark == null)
+                mark = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(MarkGuid));
+            if (mark != null)
+                GUI.DrawTexture(new Rect(header.x, header.center.y - 10, 28, 20), mark);
+        }
+
         // Each package is standalone. Elect one page owner in the same order as the sidebar.
         [SettingsProviderGroup]
         private static SettingsProvider[] Register()
@@ -84,8 +113,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             using (new EditorGUILayout.VerticalScope(new GUIStyle { padding = new RectOffset(10, 10, 4, 10) }))
             {
                 var header = EditorGUILayout.GetControlRect(false, 38);
-                EditorGUI.DrawRect(new Rect(header.x, header.y + 10, 4, 18), new Color32(107, 186, 227, 255));
-                GUI.Label(new Rect(header.x + 11, header.y, Mathf.Max(0, header.width - 103), 38),
+                DrawMark(header);
+                GUI.Label(new Rect(header.x + 35, header.y, Mathf.Max(0, header.width - 127), 38),
                     Root, new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, alignment = TextAnchor.MiddleLeft });
                 if (GUI.Button(new Rect(header.xMax - 88, header.y + 10, 88, 18), "GitHub ↗", EditorStyles.miniButton))
                     Application.OpenURL("https://github.com/VRCLearn");
@@ -99,16 +128,23 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
                 GUILayout.Space(12);
                 EditorGUILayout.LabelField(SettingsLocalization.Text("Installed Tools"), EditorStyles.boldLabel);
+                var nameStyle = new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleLeft };
                 var right = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleRight };
                 foreach (var tool in tools)
                 {
                     var line = EditorGUILayout.GetControlRect(false, 31);
                     EditorGUI.DrawRect(new Rect(line.x, line.y, line.width, 1), new Color(0.5f, 0.5f, 0.5f, 0.25f));
+                    Color accent = AccentFor(tool.Name);
                     if (line.Contains(Event.current.mousePosition))
-                        EditorGUI.DrawRect(line, new Color(0.45f, 0.65f, 0.9f, 0.15f));
+                    {
+                        Color hover = accent;
+                        hover.a = EditorGUIUtility.isProSkin ? 0.15f : 0.24f;
+                        EditorGUI.DrawRect(line, hover);
+                    }
+                    EditorGUI.DrawRect(new Rect(line.x, line.y + 8, 4, 16), accent);
                     EditorGUIUtility.AddCursorRect(line, MouseCursor.Link);
                     float versionWidth = right.CalcSize(new GUIContent(tool.Version)).x + 8;
-                    GUI.Label(new Rect(line.x + 4, line.y, Mathf.Max(0, line.width - versionWidth - 24), 31), tool.Name);
+                    GUI.Label(new Rect(line.x + 11, line.y, Mathf.Max(0, line.width - versionWidth - 31), 31), tool.Name, nameStyle);
                     GUI.Label(new Rect(line.xMax - versionWidth - 18, line.y, versionWidth, 31), tool.Version, right);
                     GUI.Label(new Rect(line.xMax - 14, line.y, 14, 31), "›", EditorStyles.boldLabel);
                     if (GUI.Button(line, GUIContent.none, GUIStyle.none))

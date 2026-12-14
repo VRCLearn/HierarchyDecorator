@@ -16,7 +16,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         // Hierarchy, 30–49 for Inspector, 50–69 for Project and 70–89 for Animation.
         private const int Order = 10;
         private static readonly DecoratorPanel Panel = new DecoratorPanel(Name,
-            new Color32(90, 196, 163, 255), "General", "Visual", "Components");
+            UnityDecoratorHome.Hierarchy, "General", "Visual", "Components");
 
         private static readonly HeadingPanel Headings = new HeadingPanel();
         private static readonly ComponentBrowser Browser = new ComponentBrowser();
