@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a shared UnityDecorator home page in Preferences for language selection, installed versions, settings shortcuts and the VRCLearn GitHub link.
 - Rebuild the Hierarchy extension around the Unity Editor APIs with object bookmarks, a native search handoff, personal folder and divider styles, hover shortcuts, compact component controls and a transferable palette.
 - Use the UnityDecorator preferences layout with separate navigation, appearance and component controls.
 - Store display settings separately from bookmarks, row decorations and palettes under `UserSettings/UnityDecorator/`. Share the language preference with other UnityDecorator tools. Requires Unity 2022.3 or newer.

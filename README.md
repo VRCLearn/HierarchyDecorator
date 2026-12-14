@@ -13,7 +13,7 @@ Use Unity **2022.3 or newer**. Install one copy per project.
 
 Display options and component filters are stored in `UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset`. If this file is absent, the editor starts with defaults. Configure your display options and component filters in Preferences.
 
-Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or **Preferences → HierarchyDecorator**. The language selector applies to all installed UnityDecorator tools that share the preference.
+Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or **UnityDecorator → HierarchyDecorator** in the Preferences window. Select the **UnityDecorator** parent in Preferences to set the shared language, see installed versions, open a tool’s settings or visit VRCLearn on GitHub.
 
 ## Navigate
 

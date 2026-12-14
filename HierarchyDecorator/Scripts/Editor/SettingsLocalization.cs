@@ -99,6 +99,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Font Size", new[] { "フォントサイズ", "글꼴 크기", "字型大小", "字号" } },
             { "Font Style", new[] { "フォントスタイル", "글꼴 스타일", "字型樣式", "字形" } },
             { "General", new[] { "一般", "일반", "一般", "常规" } },
+            { "Language", new[] { "言語", "언어", "語言", "语言" } },
+            { "Installed Tools", new[] { "インストール済みツール", "설치된 도구", "已安裝的工具", "已安装的工具" } },
             { "GitHub Repository", new[] { "GitHub リポジトリ", "GitHub 저장소", "GitHub 儲存庫", "GitHub 仓库" } },
             { "Heading", new[] { "見出し", "제목", "標題", "标题" } },
             { "Heading Styles", new[] { "見出しスタイル", "제목 스타일", "標題樣式", "标题样式" } },

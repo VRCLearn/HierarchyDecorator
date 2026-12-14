@@ -12,7 +12,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private readonly Color accent;
         private string[] pages;
         private int page;
-        private bool compact;
         private GUIStyle title;
         private GUIStyle tab;
 
@@ -38,20 +37,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 title = new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
                 tab = new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip };
             }
-            // Layout receives a placeholder rect. Keep the same number of controls on every IMGUI pass.
-            Rect header = Row(compact ? 63 : 42);
-            if (Event.current.type == EventType.Repaint && compact != (header.width < 355))
-            {
-                compact = header.width < 355;
-                EditorWindow.focusedWindow?.Repaint();
-            }
+            Rect header = Row(42);
             EditorGUI.DrawRect(new Rect(header.x, header.y + 12, 4, 18), accent);
-            GUI.Label(new Rect(header.x + 11, header.y, header.width - (compact ? 11 : 171), 42), product, title);
-            Rect tools = compact ? new Rect(header.x, header.y + 38, header.width, 18)
-                : new Rect(header.xMax - 157, header.y + 12, 157, 18);
-            var locale = new Rect(tools.x, tools.y, tools.width - 62, 18);
-            SettingsLocalization.Language = (SettingsLanguage)EditorGUI.Popup(locale, (int)SettingsLocalization.Language,
-                SettingsLocalization.LanguageNames);
+            GUI.Label(new Rect(header.x + 11, header.y, Mathf.Max(0, header.width - 75), 42), product, title);
+            var tools = new Rect(header.xMax - 57, header.y + 12, 57, 18);
             if (GUI.Button(new Rect(tools.xMax - 57, tools.y, 27, 18),
                 SettingsLocalization.Content("↺", "Restore Default Settings"), EditorStyles.miniButton))
             {

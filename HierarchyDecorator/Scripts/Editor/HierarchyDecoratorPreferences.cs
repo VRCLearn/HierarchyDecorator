@@ -11,7 +11,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
     {
         private const string Name = "HierarchyDecorator";
         private const string Root = "Tools/UnityDecorator/" + Name + "/";
-        private const string Path = "Preferences/" + Name;
+        private const string Path = "UnityDecorator/" + Name;
         // Unity may derive the parent priority from any child. Reserve 10–29 for
         // Hierarchy, 30–49 for Inspector, 50–69 for Project and 70–89 for Animation.
         private const int Order = 10;
