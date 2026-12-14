@@ -13,6 +13,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
     {
         private const string Root = "UnityDecorator";
         private readonly Tool[] tools;
+        private readonly Tool utilities;
+        private static Tool currentPackage;
+        private static GUIStyle versionStyle;
 
         internal static readonly Color32 Animation = new Color32(232, 117, 117, 255);
         internal static readonly Color32 Hierarchy = new Color32(90, 196, 163, 255);
@@ -59,8 +62,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private UnityDecoratorHome(Type[] pages) : base(Root, SettingsScope.User)
         {
-            tools = pages.Select(t => new Tool(t)).ToArray();
-            keywords = tools.Select(t => t.Name).Concat(new[] { Root, "Language", "GitHub",
+            var installed = pages.Select(t => new Tool(t)).ToArray();
+            utilities = installed.SingleOrDefault(tool => tool.Name == "Utilities");
+            tools = installed.Where(tool => tool != utilities).ToArray();
+            keywords = installed.Select(t => t.Name).Concat(new[] { Root, "Language", "GitHub",
                 "言語", "언어", "語言", "语言" });
         }
 
@@ -108,50 +113,145 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
+        private static GUIStyle titleStyle;
+
+        internal static Rect Row(float height)
+        {
+            Rect row = EditorGUILayout.GetControlRect(false, height, GUIStyle.none);
+            row.xMin += 10;
+            row.xMax = Mathf.Max(row.xMin + 1, row.xMax - 10);
+            return row;
+        }
+
+        internal static void PackageHeader(string title, Color accent, Action restore, string repository)
+        {
+            currentPackage ??= new Tool(typeof(UnityDecoratorHome));
+            DrawHeader(title, currentPackage.Version, accent, restore, repository);
+        }
+
+        private static void DrawHeader(string title, string version, Color accent, Action restore,
+            string repository, UnityDecoratorHome home = null)
+        {
+            Rect header = Row(42);
+            titleStyle ??= new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
+            if (home != null)
+                home.DrawMark(header);
+            else
+                EditorGUI.DrawRect(new Rect(header.x, header.y + 12, 4, 18), accent);
+
+            float start = header.x + (home == null ? 11 : 35);
+            bool showUtilities = home?.utilities != null;
+            string reset = SettingsLocalization.Text("Restore Defaults");
+            float resetWidth = Mathf.Max(65, EditorStyles.miniButton.CalcSize(new GUIContent(reset)).x + 10);
+            float room = header.xMax - start - (showUtilities ? 72 : 0);
+            float titleWidth = titleStyle.CalcSize(new GUIContent(title)).x;
+            bool compact = header.width < 360 || room < titleWidth + resetWidth + 78;
+            if (compact) resetWidth = 28;
+            float linkWidth = compact ? 28 : 68;
+            var link = new Rect(header.xMax - linkWidth, header.y + 11, linkWidth, 20);
+            var defaults = new Rect(link.x - 4 - resetWidth, link.y, resetWidth, 20);
+            float end = defaults.x - 6;
+            if (showUtilities)
+            {
+                var shortcut = new Rect(defaults.x - 72, link.y, 68, 20);
+                end = shortcut.x - 6;
+                if (GUI.Button(shortcut, home.utilities.Name, EditorStyles.miniButton))
+                {
+                    SettingsService.OpenUserPreferences(Root + "/" + home.utilities.Name);
+                    GUIUtility.ExitGUI();
+                }
+            }
+            DrawTitle(new Rect(start, header.y, Mathf.Max(0, end - start), header.height),
+                title, titleStyle, version);
+
+            string hint = restore == null ? "No settings to reset" :
+                home == null ? "Restore Default Settings" : "Reset shared language to Auto";
+            using (new EditorGUI.DisabledScope(restore == null))
+            {
+                if (GUI.Button(defaults, new GUIContent(compact ? "↺" : reset, SettingsLocalization.Text(hint)),
+                    EditorStyles.miniButton))
+                {
+                    restore();
+                    GUIUtility.ExitGUI();
+                }
+            }
+            if (GUI.Button(link, new GUIContent(compact ? "↗" : "GitHub ↗",
+                SettingsLocalization.Text("GitHub Repository")), EditorStyles.miniButton))
+                Application.OpenURL(repository);
+        }
+
+        private static void RestoreLanguage()
+        {
+            if (EditorUtility.DisplayDialog(SettingsLocalization.Text("Restore Defaults"),
+                SettingsLocalization.Text("Reset shared language to Auto"),
+                SettingsLocalization.Text("Restore"), SettingsLocalization.Text("Cancel")))
+                SettingsLocalization.Language = SettingsLanguage.Auto;
+        }
+
+        private static void DrawTitle(Rect area, string title, GUIStyle style, string version)
+        {
+            if (string.IsNullOrEmpty(version))
+            {
+                GUI.Label(area, title, style);
+                return;
+            }
+
+            versionStyle ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleLeft };
+            var label = new GUIContent("v" + version);
+            float titleWidth = Mathf.Ceil(style.CalcSize(new GUIContent(title)).x);
+            float versionWidth = Mathf.Ceil(versionStyle.CalcSize(label).x);
+            var badge = area;
+            if (titleWidth + 6 + versionWidth <= area.width)
+            {
+                badge.xMin += titleWidth + 6;
+                area.width = titleWidth;
+            }
+            else
+            {
+                badge.yMin = area.center.y + 1;
+                area.yMax = badge.yMin;
+            }
+            GUI.Label(area, title, style);
+            GUI.Label(badge, label, versionStyle);
+        }
+
         public override void OnGUI(string searchContext)
         {
-            using (new EditorGUILayout.VerticalScope(new GUIStyle { padding = new RectOffset(10, 10, 4, 10) }))
+            DrawHeader(Root, utilities?.Version, Color.clear, RestoreLanguage, "https://github.com/VRCLearn", this);
+            var row = Row(22);
+            float width = Mathf.Min(155, row.width * 0.55f);
+            GUI.Label(new Rect(row.x, row.y, row.width - width, 18), SettingsLocalization.Text("Language"));
+            int selected = EditorGUI.Popup(new Rect(row.xMax - width, row.y, width, 18),
+                (int)SettingsLocalization.Language, SettingsLocalization.LanguageNames);
+            SettingsLocalization.Language = (SettingsLanguage)selected;
+
+            if (tools.Length == 0) return;
+
+            GUILayout.Space(12);
+            GUI.Label(Row(20), SettingsLocalization.Text("Installed Tools"), EditorStyles.boldLabel);
+            var nameStyle = new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleLeft };
+            var right = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleRight };
+            foreach (var tool in tools)
             {
-                var header = EditorGUILayout.GetControlRect(false, 38);
-                DrawMark(header);
-                GUI.Label(new Rect(header.x + 35, header.y, Mathf.Max(0, header.width - 127), 38),
-                    Root, new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, alignment = TextAnchor.MiddleLeft });
-                if (GUI.Button(new Rect(header.xMax - 88, header.y + 10, 88, 18), "GitHub ↗", EditorStyles.miniButton))
-                    Application.OpenURL("https://github.com/VRCLearn");
-
-                var row = EditorGUILayout.GetControlRect(false, 22);
-                float width = Mathf.Min(155, row.width * 0.55f);
-                GUI.Label(new Rect(row.x, row.y, row.width - width, 18), SettingsLocalization.Text("Language"));
-                int selected = EditorGUI.Popup(new Rect(row.xMax - width, row.y, width, 18),
-                    (int)SettingsLocalization.Language, SettingsLocalization.LanguageNames);
-                SettingsLocalization.Language = (SettingsLanguage)selected;
-
-                GUILayout.Space(12);
-                EditorGUILayout.LabelField(SettingsLocalization.Text("Installed Tools"), EditorStyles.boldLabel);
-                var nameStyle = new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleLeft };
-                var right = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleRight };
-                foreach (var tool in tools)
+                var line = Row(31);
+                EditorGUI.DrawRect(new Rect(line.x, line.y, line.width, 1), new Color(0.5f, 0.5f, 0.5f, 0.25f));
+                Color accent = AccentFor(tool.Name);
+                if (line.Contains(Event.current.mousePosition))
                 {
-                    var line = EditorGUILayout.GetControlRect(false, 31);
-                    EditorGUI.DrawRect(new Rect(line.x, line.y, line.width, 1), new Color(0.5f, 0.5f, 0.5f, 0.25f));
-                    Color accent = AccentFor(tool.Name);
-                    if (line.Contains(Event.current.mousePosition))
-                    {
-                        Color hover = accent;
-                        hover.a = EditorGUIUtility.isProSkin ? 0.15f : 0.24f;
-                        EditorGUI.DrawRect(line, hover);
-                    }
-                    EditorGUI.DrawRect(new Rect(line.x, line.y + 8, 4, 16), accent);
-                    EditorGUIUtility.AddCursorRect(line, MouseCursor.Link);
-                    float versionWidth = right.CalcSize(new GUIContent(tool.Version)).x + 8;
-                    GUI.Label(new Rect(line.x + 11, line.y, Mathf.Max(0, line.width - versionWidth - 31), 31), tool.Name, nameStyle);
-                    GUI.Label(new Rect(line.xMax - versionWidth - 18, line.y, versionWidth, 31), tool.Version, right);
-                    GUI.Label(new Rect(line.xMax - 14, line.y, 14, 31), "›", EditorStyles.boldLabel);
-                    if (GUI.Button(line, GUIContent.none, GUIStyle.none))
-                    {
-                        SettingsService.OpenUserPreferences(Root + "/" + tool.Name);
-                        GUIUtility.ExitGUI();
-                    }
+                    Color hover = accent;
+                    hover.a = EditorGUIUtility.isProSkin ? 0.15f : 0.24f;
+                    EditorGUI.DrawRect(line, hover);
+                }
+                EditorGUI.DrawRect(new Rect(line.x, line.y + 8, 4, 16), accent);
+                EditorGUIUtility.AddCursorRect(line, MouseCursor.Link);
+                float versionWidth = right.CalcSize(new GUIContent(tool.Version)).x + 8;
+                GUI.Label(new Rect(line.x + 11, line.y, Mathf.Max(0, line.width - versionWidth - 31), 31), tool.Name, nameStyle);
+                GUI.Label(new Rect(line.xMax - versionWidth - 18, line.y, versionWidth, 31), tool.Version, right);
+                GUI.Label(new Rect(line.xMax - 14, line.y, 14, 31), "›", EditorStyles.boldLabel);
+                if (GUI.Button(line, GUIContent.none, GUIStyle.none))
+                {
+                    SettingsService.OpenUserPreferences(Root + "/" + tool.Name);
+                    GUIUtility.ExitGUI();
                 }
             }
         }

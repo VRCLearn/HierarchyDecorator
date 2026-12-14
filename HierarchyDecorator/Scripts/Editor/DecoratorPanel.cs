@@ -12,7 +12,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private readonly Color accent;
         private string[] pages;
         private int page;
-        private GUIStyle title;
         private GUIStyle tab;
 
         internal Color Accent => accent;
@@ -32,25 +31,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         internal int Begin(Action restore)
         {
-            if (title == null)
-            {
-                title = new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
-                tab = new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip };
-            }
-            Rect header = Row(42);
-            EditorGUI.DrawRect(new Rect(header.x, header.y + 12, 4, 18), accent);
-            GUI.Label(new Rect(header.x + 11, header.y, Mathf.Max(0, header.width - 75), 42), product, title);
-            var tools = new Rect(header.xMax - 57, header.y + 12, 57, 18);
-            if (GUI.Button(new Rect(tools.xMax - 57, tools.y, 27, 18),
-                SettingsLocalization.Content("↺", "Restore Default Settings"), EditorStyles.miniButton))
-            {
-                restore();
-                GUIUtility.ExitGUI();
-            }
-            if (GUI.Button(new Rect(tools.xMax - 27, tools.y, 27, 18),
-                new GUIContent("↗", SettingsLocalization.Text("GitHub Repository")), EditorStyles.miniButton))
-                Application.OpenURL("https://github.com/VRCLearn/" + product);
-
+            UnityDecoratorHome.PackageHeader(product, accent, restore, "https://github.com/VRCLearn/" + product);
+            tab ??= new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip };
             Rect strip = Row(28);
             EditorGUI.DrawRect(strip, new Color(0, 0, 0, EditorGUIUtility.isProSkin ? 0.17f : 0.07f));
             float width = strip.width / pages.Length;
@@ -155,12 +137,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return value;
         }
 
-        internal static Rect Row(float height)
-        {
-            Rect r = EditorGUILayout.GetControlRect(false, height, GUIStyle.none);
-            r.xMin += 10;
-            r.xMax = Mathf.Max(r.xMin + 1, r.xMax - 10);
-            return r;
-        }
+        internal static Rect Row(float height) => UnityDecoratorHome.Row(height);
     }
 }
