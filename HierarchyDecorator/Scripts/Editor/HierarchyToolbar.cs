@@ -21,6 +21,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly PropertyInfo Editing = WindowType?.GetProperty("hasSearchFilterFocus", Flags);
         private static readonly MethodInfo Find = WindowType?.GetMethod("FocusSearchField", Flags);
         private static readonly PropertyInfo Tree = WindowType?.GetProperty("sceneHierarchy", Flags);
+        private static readonly PropertyInfo TreeControl = Tree?.PropertyType.GetProperty("treeViewKeyboardControlID", Flags);
+        private static readonly PropertyInfo TreeState = Tree?.PropertyType.GetProperty("treeViewState", Flags);
+        private static readonly PropertyInfo Selected = TreeState?.PropertyType.GetProperty("selectedIDs", Flags);
         private static readonly MethodInfo Renaming = Tree?.PropertyType.GetMethod("IsRenaming", Flags);
         private static readonly Dictionary<EditorWindow, HierarchyToolbar> Active = new Dictionary<EditorWindow, HierarchyToolbar>();
         private static readonly List<EditorWindow> Closed = new List<EditorWindow>();
@@ -30,6 +33,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private readonly IMGUIContainer bar;
         private readonly ObjectBookmarks bookmarks = new ObjectBookmarks(ObjectBookmarks.Reveal);
         private double searchStart;
+        private bool doubleClick;
+        private bool prefab;
 
         static HierarchyToolbar()
         {
@@ -50,6 +55,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
         }
 
         internal static bool InSearch(EditorWindow window) => Searching?.GetValue(window) is true;
+        // Two Hierarchy windows can paint different selections, even for the same scene.
+        internal static bool Highlighted(EditorWindow window, GameObject obj) => Selection.Contains(obj) &&
+            Tree?.GetValue(window) is object tree && TreeState?.GetValue(tree) is object state &&
+            Selected?.GetValue(state) is IList ids && ids.Contains(HierarchyActions.Id(obj));
+
+        internal static bool TreeFocused(EditorWindow window) => window.hasFocus &&
+            GUIUtility.keyboardControl != 0 && Tree?.GetValue(window) is object tree &&
+            TreeControl?.GetValue(tree) is int control && GUIUtility.keyboardControl == control;
         internal static bool InRename(EditorWindow window) => Tree?.GetValue(window) is object tree && Renaming?.Invoke(tree, null) is true;
 
         private static void Invalidate()
@@ -111,7 +124,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
             bool search = InSearch(owner) || (EditorWindow.focusedWindow == owner && EditorGUIUtility.editingTextField &&
                 Editing?.GetValue(owner) is true) ||
                 searchStart > EditorApplication.timeSinceStartup;
-            var show = !search && owner.position.width >= 115 && PrefabStageUtility.GetCurrentPrefabStage() == null;
+            bool inPrefab = PrefabStageUtility.GetCurrentPrefabStage() != null;
+            if (inPrefab != prefab)
+            {
+                prefab = inPrefab;
+                bar.style.right = prefab ? new StyleLength(StyleKeyword.Auto) : new StyleLength(0f);
+                bar.style.width = prefab ? new StyleLength(23) : new StyleLength(StyleKeyword.Auto);
+            }
+            bool show = !search && owner.position.width >= 115 && (!prefab || HierarchyPreferences.instance.options.collapse);
             var next = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (bar.style.display.value != next)
                 bar.style.display = next;
@@ -121,7 +141,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             float height = bar.contentRect.height;
             float width = bar.contentRect.width;
-            if (width < 44 || height <= 0 || owner == null)
+            if (width < (prefab ? 22 : 44) || height <= 0 || owner == null)
                 return;
             if (Event.current.type == EventType.Repaint)
                 EditorStyles.toolbar.Draw(new Rect(0, 0, width, height), false, false, false, false);
@@ -130,13 +150,16 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (s.collapse)
             {
                 var button = new Rect(0, 0, 23, height);
-                bool isolate = Event.current.shift;
-                if (Button(button, Content("", "Collapse all. Shift-click to isolate the selected branch.")))
+                var e = Event.current;
+                if (e.type == EventType.MouseDown && button.Contains(e.mousePosition))
+                    doubleClick = e.clickCount == 2;
+                if (Button(button, Content("", "Click to focus the selected branch. Double-click to collapse all.")))
                 {
-                    if (isolate && Selection.activeGameObject != null)
-                        HierarchyActions.Isolate(owner, Selection.activeGameObject);
-                    else
+                    if (doubleClick)
                         HierarchyActions.Collapse(owner);
+                    else
+                        HierarchyActions.Isolate(owner, Selection.activeGameObject);
+                    doubleClick = false;
                 }
                 if (Event.current.type == EventType.Repaint)
                 {
@@ -149,6 +172,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 }
                 left += 23;
             }
+            if (prefab)
+                return;
             if (s.navigation)
             {
                 var area = new Rect(left, 0, Mathf.Max(0, width - left - 23), height);

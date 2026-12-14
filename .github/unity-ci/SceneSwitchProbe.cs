@@ -72,6 +72,16 @@ namespace HierarchyDecoratorCI
                 EditorSceneManager.MarkSceneDirty(other);
                 Scene sourceB = SceneManager.GetSceneByPath(PathFor("B"));
                 SceneManager.SetActiveScene(sourceB);
+                Switch(sourceB, "A");
+                Require(SceneManager.GetActiveScene() == other && sourceB.isLoaded && SceneManager.sceneCount == 2,
+                    "An already loaded scene becomes active without closing the source");
+                Switch(sourceB, "C");
+                Require(SceneManager.GetActiveScene() == other && SceneManager.GetSceneAt(0).path == PathFor("C") &&
+                    SceneManager.GetSceneAt(1) == other && other.isDirty && marker != null,
+                    "Replacing a non-active scene keeps the scene order and active dirty scene");
+                Switch(SceneManager.GetSceneAt(0), "B");
+                sourceB = SceneManager.GetSceneByPath(PathFor("B"));
+                SceneManager.SetActiveScene(sourceB);
                 Switch(sourceB, "C");
                 Require(other.IsValid() && other.isDirty && marker != null && SceneManager.sceneCount == 2 &&
                     SceneManager.GetActiveScene().path == PathFor("C"), "Other dirty scene and its objects survive replacement");

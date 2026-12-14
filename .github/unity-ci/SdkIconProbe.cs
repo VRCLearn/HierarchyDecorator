@@ -26,11 +26,26 @@ namespace HierarchyDecoratorCI
             "VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBoneCollider",
             "VRC.SDK3.Dynamics.Contact.Components.VRCContactReceiver",
             "VRC.SDK3.Dynamics.Contact.Components.VRCContactSender",
+            "VRC.SDK3.Dynamics.Constraint.Components.VRCAimConstraint",
+            "VRC.SDK3.Dynamics.Constraint.Components.VRCLookAtConstraint",
             "VRC.SDK3.Dynamics.Constraint.Components.VRCParentConstraint",
+            "VRC.SDK3.Dynamics.Constraint.Components.VRCPositionConstraint",
+            "VRC.SDK3.Dynamics.Constraint.Components.VRCRotationConstraint",
+            "VRC.SDK3.Dynamics.Constraint.Components.VRCScaleConstraint",
+            "nadena.dev.modular_avatar.core.ModularAvatarMenuInstaller",
+            "nadena.dev.modular_avatar.core.ModularAvatarMenuItem",
+            "nadena.dev.modular_avatar.core.ModularAvatarMenuGroup",
+            "nadena.dev.modular_avatar.core.ModularAvatarParameters",
             "nadena.dev.modular_avatar.core.ModularAvatarMergeAnimator",
-            "nadena.dev.modular_avatar.core.ModularAvatarMergeArmature",
+            "nadena.dev.modular_avatar.core.ModularAvatarMergeBlendTree",
+            "nadena.dev.modular_avatar.core.ModularAvatarMaterialSetter",
+            "nadena.dev.modular_avatar.core.ModularAvatarMaterialSwap",
+            "nadena.dev.modular_avatar.core.ModularAvatarMeshSettings",
             "nadena.dev.modular_avatar.core.ModularAvatarObjectToggle",
-            "nadena.dev.modular_avatar.core.ModularAvatarMenuInstaller"
+            "nadena.dev.modular_avatar.core.ModularAvatarBoneProxy",
+            "nadena.dev.modular_avatar.core.ModularAvatarMergeArmature",
+            "nadena.dev.modular_avatar.core.ModularAvatarBlendshapeSync",
+            "nadena.dev.modular_avatar.core.ModularAvatarShapeChanger"
         };
 
         public static void Run()
@@ -47,12 +62,21 @@ namespace HierarchyDecoratorCI
                 Type preferences = EditorType("HierarchyPreferences");
                 object prefs = preferences.GetProperty("instance", Flags).GetValue(null);
                 var options = preferences.GetField("options", Flags).GetValue(prefs);
+                options.GetType().GetField("showTransform",Flags).SetValue(options,false);
                 var strip = EditorType("ComponentStrip");
-                foreach (string name in Samples)
+                bool world = File.Exists("ProjectSettings/WorldIconProbe.enabled");
+                IEnumerable<string> types = Samples;
+                if (world)
+                {
+                    Type mirror = TypeCache.GetTypesDerivedFrom<MonoBehaviour>().Single(t =>
+                        !t.IsAbstract && t.BaseType?.FullName == "VRC.SDKBase.VRC_MirrorReflection");
+                    types = new[] { mirror.FullName };
+                }
+                foreach (string name in types)
                 {
                     Type type = AppDomain.CurrentDomain.GetAssemblies()
                         .Select(a => a.GetType(name, false)).FirstOrDefault(t => t != null);
-                    if (type == null)
+                    if (type == null || type.IsAbstract)
                         throw new InvalidOperationException("Required SDK component missing " + name);
                     var host = new GameObject(type.Name);
                     host.SetActive(false);

@@ -10,11 +10,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
     {
         private readonly string product;
         private readonly Color accent;
-        private readonly string[] pages;
+        private string[] pages;
         private int page;
         private bool compact;
         private GUIStyle title;
         private GUIStyle tab;
+
+        internal Color Accent => accent;
 
         internal DecoratorPanel(string product, Color accent, params string[] pages)
         {
@@ -23,7 +25,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
             this.pages = pages;
         }
 
-        internal int Begin()
+        internal void SetPages(string[] names)
+        {
+            pages = names;
+            page = Mathf.Clamp(page, 0, names.Length - 1);
+        }
+
+        internal int Begin(Action restore)
         {
             if (title == null)
             {
@@ -32,18 +40,24 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
             // Layout receives a placeholder rect. Keep the same number of controls on every IMGUI pass.
             Rect header = Row(compact ? 63 : 42);
-            if (Event.current.type == EventType.Repaint && compact != (header.width < 340))
+            if (Event.current.type == EventType.Repaint && compact != (header.width < 355))
             {
-                compact = header.width < 340;
+                compact = header.width < 355;
                 EditorWindow.focusedWindow?.Repaint();
             }
             EditorGUI.DrawRect(new Rect(header.x, header.y + 12, 4, 18), accent);
-            GUI.Label(new Rect(header.x + 11, header.y, header.width - (compact ? 11 : 142), 42), product, title);
+            GUI.Label(new Rect(header.x + 11, header.y, header.width - (compact ? 11 : 171), 42), product, title);
             Rect tools = compact ? new Rect(header.x, header.y + 38, header.width, 18)
-                : new Rect(header.xMax - 128, header.y + 12, 128, 18);
-            var locale = new Rect(tools.x, tools.y, tools.width - 32, 18);
+                : new Rect(header.xMax - 157, header.y + 12, 157, 18);
+            var locale = new Rect(tools.x, tools.y, tools.width - 62, 18);
             SettingsLocalization.Language = (SettingsLanguage)EditorGUI.Popup(locale, (int)SettingsLocalization.Language,
                 SettingsLocalization.LanguageNames);
+            if (GUI.Button(new Rect(tools.xMax - 57, tools.y, 27, 18),
+                SettingsLocalization.Content("↺", "Restore Default Settings"), EditorStyles.miniButton))
+            {
+                restore();
+                GUIUtility.ExitGUI();
+            }
             if (GUI.Button(new Rect(tools.xMax - 27, tools.y, 27, 18),
                 new GUIContent("↗", SettingsLocalization.Text("GitHub Repository")), EditorStyles.miniButton))
                 Application.OpenURL("https://github.com/VRCLearn/" + product);
@@ -133,21 +147,26 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return r;
         }
 
-        internal void End(Action restore)
+        // The editor's null ObjectField caption follows its own language. Use our
+        // panel language for the button, and let Unity handle asset selection.
+        internal static T PickAsset<T>(Rect rect, T value, GUIContent caption) where T : UnityEngine.Object
         {
-            GUILayout.Space(15);
-            Rect footer = Row(28);
-            var label = SettingsLocalization.Content("Restore Default Settings");
-            float width = Mathf.Min(footer.width, EditorStyles.miniButton.CalcSize(label).x + 14);
-            if (GUI.Button(new Rect(footer.xMax - width, footer.y + 2, width, 21), label, EditorStyles.miniButton))
+            int id = GUIUtility.GetControlID(FocusType.Passive, rect);
+            if (GUI.Button(rect, caption, EditorStyles.miniButton))
+                EditorGUIUtility.ShowObjectPicker<T>(value, false, "", id);
+            var evt = Event.current;
+            if (evt.type == EventType.ExecuteCommand && evt.commandName == "ObjectSelectorClosed" &&
+                EditorGUIUtility.GetObjectPickerControlID() == id)
             {
-                restore();
-                GUIUtility.ExitGUI();
+                var selected = EditorGUIUtility.GetObjectPickerObject() as T;
+                GUI.changed |= selected != value;
+                evt.Use();
+                return selected;
             }
-            GUILayout.Space(8);
+            return value;
         }
 
-        private static Rect Row(float height)
+        internal static Rect Row(float height)
         {
             Rect r = EditorGUILayout.GetControlRect(false, height, GUIStyle.none);
             r.xMin += 10;

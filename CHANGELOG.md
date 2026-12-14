@@ -4,7 +4,13 @@
 
 - Rebuild the Hierarchy extension around the Unity Editor APIs with object bookmarks, a native search handoff, personal folder and divider styles, hover shortcuts, compact component controls and a transferable palette.
 - Use the UnityDecorator preferences layout with separate navigation, appearance and component controls.
-- Start with fresh personal settings in UserSettings/HierarchyDecorator.asset. No automatic imports or removal of other installations. Requires Unity 2022.3 or newer.
+- Store personal settings and scene bookmarks in `UserSettings/HierarchyDecorator.asset`. Share the language preference with other UnityDecorator tools. Requires Unity 2022.3 or newer.
+- Restore left-side active toggles, swipe filters, Shift-click selection, single-click branch focus and double-click folding across scenes.
+- Add ordered heading styles with literal prefixes or regular expressions, theme-aware typography, customizable stripes and scene highlights.
+- Bring back four tag and layer layouts, name-based colors, multi-object assignment and direct-child layer changes. Recursive changes are opt-in.
+- Show individual component icons by default. Support filtering by category, project script groups, exclusion overrides, icon stacking, native menus and independent missing-script warnings.
+- Browse component types in two columns with a category sidebar. Check a type to show it or uncheck it to exclude it. Search limits bulk changes to matching types.
+- Add preference page discovery for Editor extensions and a header button for restoring defaults.
 - Offer the package under **MIT OR Apache-2.0**.
 - Move settings, language selection and the restore command to **Tools > UnityDecorator > HierarchyDecorator**.
 

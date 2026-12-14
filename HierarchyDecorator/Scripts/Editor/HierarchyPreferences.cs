@@ -21,20 +21,25 @@ namespace VRCLearn.HierarchyDecorator.Editor
         public bool decorations = true;
         public bool components = true;
         public bool componentSwitch = true;
-        public bool showTransform;
-        public List<string> hiddenTypes = new List<string>();
-        public bool stackComponents = true;
+        public bool showTransform = true;
+        public ComponentPolicy visibility = new ComponentPolicy();
+        public bool stackComponents;
         public bool missingScripts = true;
-        public int iconLimit = 6;
+        public int iconLimit;
         public bool active = true;
         public bool dot;
-        public bool swipe;
-        public bool sameState;
-        public bool selectionOnly;
+        public bool swipe = true;
+        public bool sameState = true;
+        public bool selectionOnly = true;
         public SwipeDepth depth;
         public bool tags;
         public bool layers;
-        public bool childLayers;
+        public bool childLayers = true;
+        public bool includeDescendants;
+        public bool hideUntagged;
+        public DetailLayout layout;
+        public LabelColor tagColor = new LabelColor { color = new Color32(143, 239, 255, 255) };
+        public LabelColor layerColor = new LabelColor { color = new Color32(193, 255, 172, 255) };
         public bool shortcuts;
         public bool deleteShortcut;
         public bool minimal;
@@ -45,8 +50,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         public TreeLineStyle ancestors = TreeLineStyle.Dash;
         public bool horizontal = true;
         public bool headers = true;
-        public string prefix = "---";
-        public Color headerColor = new Color32(86, 125, 168, 255);
+        public HierarchyTheme theme = new HierarchyTheme();
     }
 
     [FilePath("UserSettings/HierarchyDecorator.asset", FilePathAttribute.Location.ProjectFolder)]
@@ -57,20 +61,25 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [SerializeField] internal List<Color> PaletteColors = new List<Color>();
         [SerializeField] internal Color PaletteColor = new Color32(137, 149, 166, 255);
         [SerializeField] private List<ObjectPin> pins = new List<ObjectPin>();
+        [SerializeField] private List<string> sceneBookmarks = new List<string>();
         [SerializeField] internal List<string> paletteIcons = new List<string>();
         [NonSerialized] private string snapshot;
         internal IReadOnlyList<ObjectPin> Pins => pins;
+        internal IReadOnlyList<string> SceneBookmarks => sceneBookmarks;
         internal static event Action Changed;
 
         private void OnEnable() => snapshot = EditorJsonUtility.ToJson(this);
         internal void RestoreDefaults()
         {
+            Undo.RegisterCompleteObjectUndo(this, SettingsLocalization.Text("Restore Default Settings"));
             options = new HierarchyOptions();
             Persist();
         }
 
         internal void Persist()
         {
+            options.theme.Invalidate();
+            options.visibility.Invalidate();
             Directory.CreateDirectory("UserSettings");
             Save(true);
             snapshot = EditorJsonUtility.ToJson(this);
@@ -101,6 +110,17 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 if (changed)
                     instance.Persist();
             };
+        }
+
+        internal void ToggleSceneBookmark(string guid)
+        {
+            bool remove = sceneBookmarks.Contains(guid);
+            Undo.RecordObject(this, SettingsLocalization.Text(remove ? "Remove Scene Bookmark" : "Bookmark Scene"));
+            if (remove)
+                sceneBookmarks.Remove(guid);
+            else
+                sceneBookmarks.Add(guid);
+            Persist();
         }
 
         internal bool Contains(string key) => pins.Exists(pin => pin.key == key);

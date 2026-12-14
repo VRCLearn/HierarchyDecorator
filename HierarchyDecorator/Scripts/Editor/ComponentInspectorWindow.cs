@@ -22,8 +22,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static GUIStyle closeButtonStyle;
         private static GUIContent closeButtonContent;
         private static Texture2D pinArtwork;
-        private static readonly GUIContent PinContent = new GUIContent(string.Empty, "Pin");
-        private static readonly GUIContent UnpinContent = new GUIContent(string.Empty, "Unpin");
+        private static readonly GUIContent PinContent = SettingsLocalization.Content("", "Pin");
+        private static readonly GUIContent UnpinContent = SettingsLocalization.Content("", "Unpin");
         private static readonly FieldInfo WindowHost = typeof(EditorWindow).GetField("m_Parent", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly PropertyInfo HostContainer = WindowHost?.FieldType.GetProperty("window", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         private static readonly PropertyInfo ContainerPosition = HostContainer?.PropertyType.GetProperty("position");
@@ -313,7 +313,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (closeButtonContent == null)
             {
                 var icon = EditorGUIUtility.FindTexture(EditorGUIUtility.isProSkin ? "d_winbtn_win_close" : "winbtn_win_close");
-                closeButtonContent = icon != null ? new GUIContent(icon, "Close") : new GUIContent("×", "Close");
+                closeButtonContent = SettingsLocalization.Content(icon != null ? "" : "×", "Close");
+                closeButtonContent.image = icon;
                 closeButtonStyle = new GUIStyle(EditorStyles.label)
                 {
                     alignment = TextAnchor.MiddleCenter,

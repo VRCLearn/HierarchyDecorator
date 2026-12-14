@@ -27,6 +27,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly StringBuilder Summary = new StringBuilder();
         private static readonly GUIContent More = new GUIContent();
         private static int count;
+        private static bool missing;
+        private static readonly Action<Rect, UnityEngine.Object, int> ContextMenu =
+            Delegate.CreateDelegate(typeof(Action<Rect, UnityEngine.Object, int>), typeof(EditorUtility),
+                "DisplayObjectContextMenu", false, false) as Action<Rect, UnityEngine.Object, int>;
 
         internal static void Refresh()
         {
@@ -73,115 +77,124 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return true;
         }
 
+        private static string NameOf(Component item)
+        {
+            Type type = item.GetType();
+            if (!Labels.TryGetValue(type, out var label))
+                Labels[type] = label = ObjectNames.NicifyVariableName(type.Name);
+            return label;
+        }
+
         internal static int Collect(GameObject obj, HierarchyOptions options)
         {
             count = 0;
+            missing = false;
             obj.GetComponents(Attached);
             foreach (var component in Attached)
             {
-                if (component == null && !options.missingScripts)
-                    continue;
-                if (component != null && ((!options.showTransform && component is Transform) ||
-                    (component.hideFlags & HideFlags.HideInInspector) != 0))
-                    continue;
-                var type = component == null ? null : component.GetType();
-                if (type != null && options.hiddenTypes.Contains(type.FullName))
-                    continue;
-                int i = 0;
-                if (options.stackComponents)
+                if (component == null)
                 {
-                    while (i < count && Slots[i].type != type)
-                        i++;
+                    missing = options.missingScripts;
+                    continue;
                 }
-                else
-                    i = count;
-                if (i == count)
+                Type type = component.GetType();
+                if ((!options.showTransform && component is Transform) || !options.visibility.Allows(type))
+                    continue;
+                Texture texture = Icon(component);
+                int slot = count;
+                if (options.stackComponents && texture != null)
                 {
-                    if (Slots.Count <= i)
+                    for (int i = 0; i < count; i++)
+                        if (options.visibility.byIcon ? Slots[i].image == texture : Slots[i].type == type)
+                        {
+                            slot = i;
+                            break;
+                        }
+                }
+                if (slot == count)
+                {
+                    if (Slots.Count == count)
                         Slots.Add(new Group());
-                    var fresh = Slots[count++];
+                    Group fresh = Slots[count++];
                     fresh.items.Clear();
                     fresh.type = type;
                     fresh.first = null;
-                    fresh.image = Icon(component);
-                    if (type == null)
-                        fresh.hint.tooltip = Text("Missing Script");
-                    else
-                    {
-                        if (!Labels.TryGetValue(type, out var name))
-                            Labels[type] = name = ObjectNames.NicifyVariableName(type.Name);
-                        fresh.hint.tooltip = name;
-                    }
+                    fresh.image = texture;
+                    fresh.hint.tooltip = NameOf(component);
                 }
-                Group group = Slots[i];
+                Group group = Slots[slot];
                 group.items.Add(component);
-                if (group.first == null && component != null && EditorUtility.GetObjectEnabled(component) >= 0)
+                if (group.first == null && EditorUtility.GetObjectEnabled(component) >= 0)
                     group.first = component;
             }
             return count;
         }
 
+        private static string Describe(int start, int end)
+        {
+            Summary.Clear();
+            for (int i = start; i < end; i++)
+            {
+                foreach (var item in Slots[i].items)
+                {
+                    if (Summary.Length > 0)
+                        Summary.Append('\n');
+                    Summary.Append(NameOf(item));
+                }
+            }
+            return Summary.ToString();
+        }
+
+        private static int Visible(int available, int limit)
+        {
+            int slots = Mathf.Max(0, available - (missing ? 1 : 0));
+            int visible = Mathf.Min(slots, limit > 0 ? Mathf.Min(count, limit) : count);
+            while (visible > 0 && visible < count && visible + (count - visible > 9 ? 2 : 1) > slots)
+                visible--;
+            return visible;
+        }
+
         internal static void Draw(GameObject obj, Rect space, HierarchyOptions options)
         {
-            int capacity = Mathf.FloorToInt(space.width / 17f);
-            if (capacity < 1 || Collect(obj, options) == 0)
+            const int size = 16;
+            int capacity = Mathf.FloorToInt(space.width / size);
+            if (capacity < 1 || (Collect(obj, options) == 0 && !missing))
                 return;
-            int shown = options.iconLimit > 0 ? Mathf.Min(count, options.iconLimit) : count;
-            if (count > capacity || shown < count && shown >= capacity)
-                shown = Mathf.Min(shown, Mathf.Max(0, capacity - 1));
-            if (shown < count)
-            {
-                if (space.width - shown * 17 < 25 && shown > 0)
-                    shown--;
-                float width = Mathf.Min(25, space.width);
-                Rect extra = new Rect(space.xMax - width, space.y, width, space.height);
-                Summary.Clear();
-                for (int i = shown; i < count; i++)
-                {
-                    if (i > shown) Summary.Append('\n');
-                    Summary.Append(Slots[i].hint.tooltip);
-                }
-                More.text = "+" + (count - shown);
-                More.tooltip = Summary.ToString();
-                if (GUI.Button(extra, More, EditorStyles.centeredGreyMiniLabel))
-                    Choose(shown, count, extra);
-                space.xMax -= width;
-            }
+            int shown = Visible(capacity, options.iconLimit);
+            Event evt = Event.current;
+            var rect = new Rect(space.xMax, space.center.y - 8, size, size);
             for (int i = 0; i < shown; i++)
             {
-                var rect = new Rect(space.xMax - 17 * (shown - i), space.center.y - 8, 16, 16);
-                var group = Slots[i];
-                Event evt = Event.current;
+                rect.x -= size;
+                Group group = Slots[i];
                 if (evt.type == EventType.Repaint)
                 {
-                    bool dim = !obj.activeInHierarchy || (group.first != null && EditorUtility.GetObjectEnabled(group.first) == 0);
+                    bool dim = !obj.activeInHierarchy || (options.componentSwitch && group.first != null &&
+                        EditorUtility.GetObjectEnabled(group.first) == 0);
                     if (group.image != null)
                         GUI.DrawTexture(rect, group.image, ScaleMode.ScaleToFit, true, 0,
                             new Color(1, 1, 1, dim ? 0.4f : 1f), 0, 0);
                     if (group.items.Count > 1)
+                    {
                         EditorGUI.DrawRect(new Rect(rect.x + 4, rect.yMax - 1, 8, 1), Color.white);
+                        if (rect.Contains(evt.mousePosition))
+                            group.hint.tooltip = Describe(i, i + 1);
+                    }
                     GUI.Label(rect, group.hint, GUIStyle.none);
-                    if (group.type != null)
-                        EditorGUIUtility.AddCursorRect(rect, MouseCursor.Link);
+                    EditorGUIUtility.AddCursorRect(rect, MouseCursor.Link);
                 }
-                if (evt.type != EventType.MouseDown || !rect.Contains(evt.mousePosition) || group.type == null ||
-                    evt.shift || evt.control || evt.command)
+                if (evt.type != EventType.MouseDown || !rect.Contains(evt.mousePosition) || evt.control || evt.command)
                     continue;
                 if (evt.button == 1)
                 {
-                    var menu = new GenericMenu();
-                    string type = group.type.FullName;
-                    menu.AddItem(Content("Hide Component Type"), false, () =>
-                    {
-                        if (!options.hiddenTypes.Contains(type))
-                            options.hiddenTypes.Add(type);
-                        HierarchyPreferences.instance.Persist();
-                    });
-                    menu.ShowAsContext();
+                    if (!evt.shift && group.items.Count == 1 && ContextMenu != null)
+                        ContextMenu(rect, group.items[0], 0);
+                    else
+                        HideMenu(group, options.visibility);
                 }
-                else if (evt.button == 0 && evt.alt)
+                else if (evt.button == 0 && evt.alt && !evt.shift)
                     Choose(i, i + 1, rect);
-                else if (evt.button == 0 && options.componentSwitch && group.first != null)
+                else if (evt.button == 0 && !evt.shift && options.componentSwitch && group.first != null)
                 {
                     bool next = EditorUtility.GetObjectEnabled(group.first) == 0;
                     foreach (Component item in group.items)
@@ -192,6 +205,50 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 evt.Use();
                 return;
             }
+            int remaining = capacity - shown - (missing ? 1 : 0);
+            if (shown < count && remaining > 0)
+            {
+                int width = size * (count - shown > 9 && remaining > 1 ? 2 : 1);
+                var extra = new Rect(rect.x - width, rect.y, width, size);
+                if (evt.type == EventType.Repaint)
+                {
+                    More.text = "+" + (count - shown);
+                    More.tooltip = extra.Contains(evt.mousePosition) ? Describe(shown, count) : "";
+                    GUI.Label(extra, More, EditorStyles.centeredGreyMiniLabel);
+                    EditorGUIUtility.AddCursorRect(extra, MouseCursor.Link);
+                }
+                if (evt.type == EventType.MouseDown && evt.button == 0 && extra.Contains(evt.mousePosition))
+                {
+                    Choose(shown, count, extra);
+                    evt.Use();
+                }
+                rect.x -= width;
+            }
+            if (missing && evt.type == EventType.Repaint)
+            {
+                rect.x -= size;
+                GUI.Label(rect, new GUIContent(Icon(null), Text("Missing Script")), GUIStyle.none);
+            }
+        }
+
+        private static void HideMenu(Group group, ComponentPolicy policy)
+        {
+            var menu = new GenericMenu();
+            var present = new HashSet<Type>();
+            foreach (Component component in group.items)
+            {
+                Type type = component.GetType();
+                if (!present.Add(type))
+                    continue;
+                string label = Text("Hide Component Type") + "  " + type.Name;
+                menu.AddItem(new GUIContent(label), false, () =>
+                {
+                    Undo.RecordObject(HierarchyPreferences.instance, Text("Hide Component Type"));
+                    policy.Set(ComponentPolicy.Key(type), false);
+                    HierarchyPreferences.instance.Persist();
+                });
+            }
+            menu.ShowAsContext();
         }
 
         private static void Choose(int first, int end, Rect rect)
@@ -210,7 +267,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                         ComponentInspectorWindow.Open(c, anchor);
                         return;
                     }
-                    string label = (++index) + "   " + ObjectNames.GetInspectorTitle(c);
+                    string label = (++index) + "   " + ObjectNames.GetInspectorTitle(c).Replace('/', '／');
                     menu.AddItem(new GUIContent(label), false, () =>
                     {
                         if (c != null)

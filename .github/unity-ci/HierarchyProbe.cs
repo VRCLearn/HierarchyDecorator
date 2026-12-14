@@ -25,7 +25,7 @@ namespace HierarchyDecoratorCI
         }
     }
 
-    public static class HierarchyProbe
+    public static partial class HierarchyProbe
     {
         private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public |
             BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
@@ -103,10 +103,10 @@ namespace HierarchyDecoratorCI
             return go;
         }
 
-        private static void Click(Vector2 pos, EventModifiers modifiers = EventModifiers.None, int button = 0)
+        private static void Click(Vector2 pos, EventModifiers modifiers = EventModifiers.None, int button = 0, int clicks = 1)
         {
             foreach (var t in new[] { EventType.MouseDown, EventType.MouseUp })
-                window.SendEvent(new Event { type = t, mousePosition = pos, button = button, modifiers = modifiers, clickCount = 1 });
+                window.SendEvent(new Event { type = t, mousePosition = pos, button = button, modifiers = modifiers, clickCount = clicks });
         }
 
         private static void Send(EventType type, float x, float y = 9)
@@ -122,6 +122,36 @@ namespace HierarchyDecoratorCI
             ((IList)Field(prefs, "pins")).Clear();
             ((IList)Field(prefs, "PaletteColors")).Clear();
             Check((bool)Field(options, "lines") && (bool)Field(options, "navigation") && !(bool)Field(options, "shortcuts"), "Defaults");
+            Check((bool)Field(options, "swipe") && (bool)Field(options, "selectionOnly") &&
+                (bool)Field(options, "sameState") && (bool)Field(options, "childLayers"), "Activation and direct-child defaults");
+            Check(!(bool)Field(options, "layers") && !(bool)Field(options, "tags") &&
+                !(bool)Field(options, "alternate"), "Quiet default layout");
+            Check(!(bool)Field(options, "stackComponents") && (bool)Field(options, "showTransform") &&
+                (int)Field(options, "iconLimit") == 0, "Individual icons are visible by default");
+            var theme = Field(options, "theme");
+            string Title(string value) => (string)Field(Call(theme,"Resolve",value),"text");
+            var headings = (IList)Field(theme,"headings");
+            Check(headings.Count == 3 && Title("= Camera") == "CAMERA" && Title("- Avatar") == "AVATAR" &&
+                Title("+ Audio") == "AUDIO" && Title("=NoSpace") == null, "Three heading defaults and required space");
+            var extra = Activator.CreateInstance(HD("Heading"),true);
+            Set(extra, "regularExpression", true);
+            Set(extra, "pattern", @"= (\w+) / (.+)");
+            Set(extra, "casing", Enum.Parse(HD("LetterCase"), "Lowercase"));
+            headings.Insert(0,extra);
+            Call(theme, "Invalidate");
+            Check(Title("= Camera / LEFT") == "cameraleft" && Title("= Scene / RIGHT") == "sceneright" &&
+                Title("Test = Scene / RIGHT") == null, "Regex precedence, anchoring and per-name captures");
+            Set(extra, "pattern", "[");
+            Call(theme, "Invalidate");
+            Check(Title("= Fallback") == "FALLBACK" && Title("Not styled") == null, "Invalid regex skips only one rule");
+            Set(extra, "regularExpression", false);
+            Set(extra, "requireSpace", false);
+            Set(extra, "pattern", "*");
+            Set(extra, "casing", Enum.Parse(HD("LetterCase"), "Original"));
+            Call(theme, "Invalidate");
+            Check(Title("*Keep Case") == "Keep Case", "Literal prefixes can omit a space and keep case");
+            headings.RemoveAt(0);
+            Call(theme, "Invalidate");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             GameObject avatar = Node("Luna", null, typeof(Animator), typeof(AudioSource));
             var rig = Node("Armature", avatar, typeof(Rigidbody));
@@ -136,6 +166,9 @@ namespace HierarchyDecoratorCI
             Node("Camera", stage, typeof(Camera));
             Node("Key Light", stage, typeof(Light));
             Node("Fill Light", stage, typeof(Light));
+            Node("= Environment");
+            Node("- Lighting");
+            Node("+ Audio");
             var colors = Field(prefs, "RowColors");
             Call(colors, "SetColor", rig, (Color)new Color32(103,151,233,255), true);
             Call(colors, "SetColor", wardrobe, (Color)new Color32(130,181,107,255), true);
@@ -160,6 +193,25 @@ namespace HierarchyDecoratorCI
             Check(!(bool)Call(HD("ObjectPin"),"Accepts",AssetDatabase.LoadAssetAtPath<GameObject>("Assets/NoObject.prefab")), "Invalid pin rejected");
             var actions = HD("HierarchyActions");
             var strip = HD("ComponentStrip");
+            Check((int)Call(strip, "Collect", spine, options) == 3, "Default shows Transform and both colliders");
+            var hiddenShape = spine.GetComponent<BoxCollider>();
+            hiddenShape.hideFlags = HideFlags.HideInInspector;
+            Check((int)Call(strip, "Collect", spine, options) == 3, "Show All also includes Inspector-hidden components");
+            hiddenShape.hideFlags = HideFlags.None;
+            Check(strip.GetField("ContextMenu", Any).GetValue(null) != null, "Native component menu binding");
+            var policy = Field(options, "visibility");
+            string colliderId = (string)Call(HD("ComponentPolicy"),"Key",typeof(BoxCollider));
+            Call(policy, "Set", colliderId, false);
+            Check((int)Call(strip,"Collect",spine,options) == 1, "Exclusion beats Show All");
+            Call(policy, "Set", colliderId, null);
+            Set(policy, "unity", false);
+            Check((int)Call(strip,"Collect",spine,options) == 0, "Manual Unity filter");
+            Call(policy, "Set", colliderId, true);
+            Check((int)Call(strip,"Collect",spine,options) == 2, "Type inclusion applies to every instance");
+            Set(policy, "unity", true);
+            Call(policy, "Set", colliderId, null);
+            Set(options, "showTransform", false);
+            Set(options, "stackComponents", true);
             Check((int)Call(strip, "Collect", spine, options) == 1, "Stack components of the same type");
             Set(options, "stackComponents", false);
             Check((int)Call(strip, "Collect", spine, options) == 2, "Show component instances separately");
@@ -167,6 +219,27 @@ namespace HierarchyDecoratorCI
             Check(!(bool)Call(strip, "Switch", spine.transform, false), "No toggle on Transform");
             var sample = Node("Native inspector eligibility", null,
                 typeof(EmptyToggleProbe), typeof(ActiveToggleProbe), typeof(ShadowedEnabledToggleProbe));
+            var script = MonoScript.FromMonoBehaviour(sample.GetComponent<ActiveToggleProbe>());
+            MissingWarning(script);
+            var group = Activator.CreateInstance(HD("ScriptSet"),true);
+            Check((bool)Call(group,"Add",script) && !(bool)Call(group,"Add",script) &&
+                !(bool)Call(group,"Add",new object[] {null}), "Script group deduplication and validation");
+            Set(policy,"scripts",false);
+            Call(policy,"Invalidate");
+            Check((int)Call(strip,"Collect",sample,options) == 0, "Script filter independent of built-ins");
+            string included = (string)((IList)Field(group,"members"))[0];
+            Call(policy,"Set",included,true);
+            Check((int)Call(strip,"Collect",sample,options) == 1, "Explicit show in custom group");
+            Call(policy,"Set",included,null);
+            Set(policy,"scripts",true);
+            Call(policy,"Invalidate");
+            Set(policy,"byIcon",false);
+            Check((int)Call(strip,"Collect",sample,options) == 3 && (int)Call(strip,"Visible",4,1) == 1 &&
+                (int)Call(strip,"Visible",4,0) == 3 && (int)Call(strip,"Visible",2,0) == 1, "Icon limits and overflow reservation");
+            Set(policy,"byIcon",true);
+            int textures = sample.GetComponents<MonoBehaviour>().Select(c => Call(strip,"Icon",c)).Distinct().Count();
+            Check((int)Call(strip,"Collect",sample,options) == textures &&
+                ((string)Call(strip,"Describe",0,textures)).Split('\n').Length == 3, "Stack by artwork with complete tooltip");
             foreach (var behaviour in sample.GetComponents<MonoBehaviour>())
             {
                 bool eligible = EditorUtility.GetObjectEnabled(behaviour) >= 0;
@@ -193,9 +266,24 @@ namespace HierarchyDecoratorCI
             Call(actions, "SetActive", hand, true, false);
             Check(hand.activeSelf && !accessory.activeSelf, "Single scope");
             accessory.SetActive(true);
-            Call(HD("HierarchyCanvas"),"SetLayer",rig,2,true);
-            Check(spine.layer == 2 && hand.layer == 2 && wardrobe.layer == 0,"Layer confined to branch");
-            Call(HD("HierarchyCanvas"),"SetLayer",rig,0,true);
+            var details = HD("HierarchyDetails");
+            GameObject[] targets = (GameObject[])Call(details,"Targets",rig);
+            Check(targets.Length == 2 && targets.Contains(hand) && targets.Contains(accessory), "Multi-select targets held for menu");
+            Undo.IncrementCurrentGroup();
+            Call(details, "Assign",targets,"Player",-1,true,true);
+            Check(hand.tag == "Player" && accessory.tag == "Player" && rig.tag == "Untagged", "Batch tag assignment");
+            Undo.FlushUndoRecordObjects();
+            Undo.IncrementCurrentGroup();
+            Undo.PerformUndo();
+            Check(hand.tag == "Untagged" && accessory.tag == "Untagged", "One undo restores both tags");
+            Selection.objects = new Object[] { hand };
+            targets = (GameObject[])Call(details,"Targets",rig);
+            Check(targets.Length == 1 && targets[0] == rig, "Single assignment uses clicked object");
+            Call(details,"Assign",targets,null,2,true,false);
+            Check(rig.layer == 2 && spine.layer == 2 && hand.layer == 0 && wardrobe.layer == 0, "Only direct children by default");
+            Call(details,"Assign",targets,null,2,true,true);
+            Check(hand.layer == 2 && wardrobe.layer == 0, "Explicit recursive layers stay inside the branch");
+            Call(details,"Assign",targets,null,0,true,true);
             var palette = HD("PaletteExchange");
             var swatches = (IList)Field(prefs,"PaletteColors");
             swatches.Add(new Color(0.75f,0.22f,0.35f));
@@ -204,17 +292,26 @@ namespace HierarchyDecoratorCI
             Check((bool)Call(palette,"Import",prefs,json) && swatches.Count == 1, "Palette round trip");
             Check((bool)Call(palette,"Import",prefs,json) && swatches.Count == 1, "Palette merge is idempotent");
             Check(!(bool)Call(palette,"Import",prefs,"{}") && swatches.Count == 1, "Invalid palette leaves data intact");
-            var prefab = PrefabUtility.SaveAsPrefabAsset(spine,"Assets/Joint.prefab");
+            var source = Object.Instantiate(spine);
+            source.transform.GetChild(0).name = source.transform.GetChild(1).name = "Repeated";
+            var prefab = PrefabUtility.SaveAsPrefabAsset(source,"Assets/Joint.prefab");
+            Object.DestroyImmediate(source);
             Check(!(bool)Call(HD("ObjectPin"),"Accepts",prefab), "Prefab assets rejected");
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             var collider = instance.GetComponent<BoxCollider>();
             Check((bool)Call(strip,"Switch",collider,false) && PrefabUtility.GetPropertyModifications(instance)
                 .Any(m => m.propertyPath == "m_Enabled" && m.value == "0"), "Prefab component override");
+            Call(details, "Assign",new[]{instance},null,2,false,false);
+            Call(details, "Assign",new[]{instance},"Player",-1,false,false);
+            Check(PrefabUtility.GetPropertyModifications(instance).Any(m => m.propertyPath == "m_Layer" && m.value == "2") &&
+                PrefabUtility.GetPropertyModifications(instance).Any(m => m.propertyPath == "m_TagString" && m.value == "Player"),
+                "Layer and tag overrides");
             Call(actions,"SetActive",instance,false,false);
             Check(PrefabUtility.GetPropertyModifications(instance).Any(m => m.propertyPath=="m_IsActive" && m.value=="0"), "Prefab active override");
             Object.DestroyImmediate(instance);
+            var overridden = CreateOverriddenInstance(prefab);
             EditorSceneManager.SaveScene(scene);
-            Selection.activeGameObject = head;
+            Selection.objects = new Object[] { head };
             window = (EditorWindow)ScriptableObject.CreateInstance(Window);
             window.ShowUtility();
             window.position = new Rect(70, 80, 430, 420);
@@ -231,6 +328,22 @@ namespace HierarchyDecoratorCI
             Check(bar.panel.Pick(bar.worldBound.center) == bar, "Toolbar accepts pointer events");
             Check(Rows.ContainsKey(spine.GetInstanceID()),"Nested row visible");
             Capture("hierarchy",window);
+            Set(options, "alternate", true);
+            Set(options, "tags", true);
+            Set(options, "layers", true);
+            Set(options, "layout", Enum.Parse(HD("DetailLayout"), "TagTop"));
+            Set(options, "showTransform", true);
+            window.Repaint();
+            yield return 0.35f;
+            Capture("details",window);
+            Set(options, "alternate", false);
+            Set(options, "tags", false);
+            Set(options, "layers", false);
+            Set(options, "showTransform", false);
+            window.Repaint();
+            yield return 0.25f;
+            foreach (float pause in IconChecks(stage.transform.GetChild(0).gameObject))
+                yield return pause;
             DragAndDrop.PrepareStartDrag();
             DragAndDrop.objectReferences = new Object[] { prefab, rig, head };
             Send(EventType.DragUpdated, 122);
@@ -264,44 +377,60 @@ namespace HierarchyDecoratorCI
             Check(sceneMenu != null && Mathf.Abs(sceneMenu.position.x - window.position.x) < window.position.width &&
                 Mathf.Abs(sceneMenu.position.y - window.position.y) < 100, "Click scene title opens nearby scene list " + window.position + " -> " + (sceneMenu != null ? sceneMenu.position.ToString() : "missing"));
             Capture("scenes", sceneMenu);
+            SceneFiltering(sceneMenu);
             sceneMenu.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Escape });
             yield return 0.25f;
             Check(sceneMenu == null && scene.IsValid(), "Escape closes scene picker without switching");
             window.Focus();
             yield return 0.4f;
             var r = Rows[hand.GetInstanceID()];
-            Click(new Vector2(r.xMax - 10, r.center.y));
+            Click(new Vector2(40, r.center.y));
             yield return 0.3f;
             Check(!hand.activeSelf && Selection.activeGameObject == head, "Native activation click preserves selection");
             hand.SetActive(true);
+            Selection.objects = new Object[] {head, accessory};
+            yield return 0.3f;
+            Click(new Vector2(40, r.center.y));
+            Check(hand.activeSelf, "Multiple selection limits the first swipe row");
+            Click(new Vector2(40, r.center.y),EventModifiers.Shift);
+            Check(!hand.activeSelf && head.activeSelf && accessory.activeSelf, "Shift outside selection affects just clicked row");
+            hand.SetActive(true);
+            Click(new Vector2(40, Rows[head.GetInstanceID()].center.y),EventModifiers.Shift);
+            Check(!head.activeSelf && !accessory.activeSelf && hand.activeSelf, "Shift affects the whole selection");
+            head.SetActive(true);
+            accessory.SetActive(true);
             // Keep the first object in the gesture selected and its Transform visible in the Inspector.
-            Selection.activeGameObject = hand;
+            Selection.objects = new Object[] { hand };
             yield return 0.4f;
             Set(options, "swipe", true);
             Set(options, "dot", true);
             Set(options, "depth", Enum.Parse(HD("SwipeDepth"), "Same"));
             var peer = Rows[head.GetInstanceID()];
             var parent = Rows[spine.GetInstanceID()];
-            Send(EventType.MouseDown, r.xMax - 10, r.center.y);
-            Send(EventType.MouseDrag, peer.xMax - 10, peer.center.y);
-            Send(EventType.MouseDrag, parent.xMax - 10, parent.center.y);
-            Send(EventType.MouseDrag, peer.xMax - 10, peer.center.y);
-            Send(EventType.MouseUp, peer.xMax - 10, peer.center.y);
+            Send(EventType.MouseDown, 40, r.center.y);
+            Send(EventType.MouseDrag, 40, peer.center.y);
+            Send(EventType.MouseDrag, 40, parent.center.y);
+            Send(EventType.MouseDrag, 40, peer.center.y);
+            Send(EventType.MouseUp, 40, peer.center.y);
             yield return 0.4f;
             Check(!head.activeSelf && !hand.activeSelf && spine.activeSelf, "Dot swipe respects depth and visits only once");
             Undo.PerformUndo();
             yield return 0.3f;
             Check(head.activeSelf && hand.activeSelf, "Undo restores the whole swipe");
             Check(Selection.activeGameObject == hand, "Swipe and undo preserve the selected starting object");
-            Selection.activeGameObject = head;
+            SwipeModes(hand, head, spine);
+            Selection.objects = new Object[] { head };
             yield return 0.4f;
             Set(options, "swipe", false);
             Set(options, "dot", false);
+            Click(new Vector2(40, Rows[hand.GetInstanceID()].center.y));
+            Check(!hand.activeSelf && Selection.activeGameObject == head, "Click works with swipe disabled");
+            hand.SetActive(true);
             r = Rows[spine.GetInstanceID()];
-            Click(new Vector2(r.xMax - 27, r.center.y));
+            Click(new Vector2(r.xMax - 10, r.center.y));
             yield return 0.3f;
             Check(spine.GetComponents<BoxCollider>().All(c => !c.enabled), "Native stacked component click");
-            Click(new Vector2(r.xMax - 27, r.center.y));
+            Click(new Vector2(r.xMax - 10, r.center.y));
             yield return 0.3f;
             Check(spine.GetComponents<BoxCollider>().All(c => c.enabled), "Stacked click reads current state");
             Click(new Vector2(430 - 23 - 30, 9));
@@ -316,8 +445,15 @@ namespace HierarchyDecoratorCI
             popup.Close();
             window.Focus();
             yield return 0.4f;
+            Click(new Vector2(r.x + 7, r.center.y));
+            yield return 0.35f;
+            popup = Resources.FindObjectsOfTypeAll(HD("GameObjectIconWindow")).OfType<EditorWindow>().FirstOrDefault();
+            Check(popup != null, "Object icon opens palette without modifiers");
+            popup.Close();
+            window.Focus();
+            yield return 0.25f;
             r = Rows[rig.GetInstanceID()];
-            Click(new Vector2(r.xMax - 27,r.center.y),EventModifiers.Alt);
+            Click(new Vector2(r.xMax - 10,r.center.y),EventModifiers.Alt);
             EditorWindow inspector = null;
             double timeout = EditorApplication.timeSinceStartup + 4;
             while (inspector == null && EditorApplication.timeSinceStartup < timeout)
@@ -329,15 +465,25 @@ namespace HierarchyDecoratorCI
             yield return 0.35f;
             Check(inspector != null, "Alt-click component inspector");
             Capture("inspector",inspector);
+            Check(Selection.activeGameObject == wardrobe, "Inspector preserves selection");
+            ClickIn(inspector, inspector.position.width - 35, 12);
+            window.Focus();
+            yield return 0.35f;
+            Check(inspector != null && (bool)Field(inspector,"pinned"), "Pinned inspector survives focus change");
             inspector.Close();
             window.Focus();
-            Call(actions,"Isolate",window,rig);
+            Selection.activeGameObject = rig;
+            yield return 0.25f;
+            Click(new Vector2(49,9));
             yield return 0.5f;
             var expanded = (int[])Call(tree,"GetExpandedIDs");
-            Check(expanded.Contains(rig.GetInstanceID()) && !expanded.Contains(wardrobe.GetInstanceID()),"Isolate branch");
-            Call(actions,"Collapse",window);
+            Check(expanded.Contains(avatar.GetInstanceID()) && expanded.Contains(rig.GetInstanceID()) &&
+                !expanded.Contains(spine.GetInstanceID()) && !expanded.Contains(wardrobe.GetInstanceID()), "Single click opens only the path and direct children");
+            Click(new Vector2(49,9),EventModifiers.None,0,2);
             yield return 0.5f;
-            Check(!((int[])Call(tree,"GetExpandedIDs")).Contains(avatar.GetInstanceID()), "Collapse branches");
+            Check(!((int[])Call(tree,"GetExpandedIDs")).Contains(avatar.GetInstanceID()), "Double click collapses branches");
+            foreach (var delay in PrefabChecks(tree,bar,overridden))
+                yield return delay;
             window.position = new Rect(70,80,215,340);
             window.Repaint();
             yield return 0.6f;
@@ -382,6 +528,9 @@ namespace HierarchyDecoratorCI
                     preview.Repaint();
                     yield return 0.45f;
                     Capture(product+i,preview);
+                    if (product == "HierarchyDecorator")
+                        foreach (var delay in PanelChecks(preview,provider,i))
+                            yield return delay;
                 }
                 Set(panel,"page",0);
                 preview.position = new Rect(80,80,283,620);
@@ -400,7 +549,7 @@ namespace HierarchyDecoratorCI
         }
 
 
-        private static void Capture(string name, EditorWindow targetWindow)
+        private static Color32[] Capture(string name, EditorWindow targetWindow)
         {
             float scale = EditorGUIUtility.pixelsPerPoint;
             int width = Mathf.RoundToInt(targetWindow.position.width * scale), height = Mathf.RoundToInt(targetWindow.position.height * scale);
@@ -419,6 +568,7 @@ namespace HierarchyDecoratorCI
                 texture.SetPixels32(flipped);
                 texture.Apply();
                 File.WriteAllBytes(Output + name + ".png", texture.EncodeToPNG());
+                return flipped;
             }
             finally
             {

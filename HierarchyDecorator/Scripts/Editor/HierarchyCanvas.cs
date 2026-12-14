@@ -2,7 +2,7 @@
 using System;
 using System.Reflection;
 using UnityEditor;
-using UnityEditorInternal;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using static VRCLearn.HierarchyDecorator.Editor.SettingsLocalization;
@@ -26,7 +26,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static Texture2D treeLinePattern;
         private const float TextTintStrength = 0.27f;
         private static Texture2D foregroundTint;
-        private static GUIStyle small;
 
         static HierarchyCanvas()
         {
@@ -81,8 +80,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
 #endif
             if (obj == null)
             {
-                if (s.scenes)
-                    SceneRow(id, row);
+                if (s.scenes || s.theme.sceneHighlight)
+                    SceneRow(id, row, s);
                 return;
             }
             if (row.width <= 1 || (obj.hideFlags & HideFlags.HideInHierarchy) != 0)
@@ -97,64 +96,161 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
 
             string name = obj.name;
-            Label.text = name;
-            float textEnd = row.x + 22 + EditorStyles.label.CalcSize(Label).x;
-            float right = row.xMax - 2;
+            RowTitle title = s.headers ? s.theme.Resolve(name) : default;
+            bool styled = title.rule != null;
             bool flat = HierarchyToolbar.InSearch(window);
+            float right = row.xMax - 2;
+            var preview = s.decorations ? GameObjectIconWindow.GetRowPreview(obj) : default;
+            bool folder = s.decorations && prefs.RowColors.Kind(obj) == RowKind.Folder;
+            Texture customIcon = preview.HasIcon ? preview.Icon
+                : s.decorations || title.ReplacesLabel ? EditorGUIUtility.GetIconForObject(obj) : null;
+            if (customIcon == null && folder)
+                customIcon = EditorGUIUtility.IconContent("Folder Icon").image;
+
+            var bounds = row;
+            bounds.xMax = right;
+            Label.text = title.ReplacesLabel ? title.text : name;
+            float textEnd;
+            if (title.ReplacesLabel)
+            {
+                bounds.xMin += customIcon != null ? 18 : 8;
+                float width = title.rule.Lettering.CalcSize(Label).x;
+                textEnd = ((int)title.rule.anchor % 3) switch
+                {
+                    0 => bounds.x + width + 3,
+                    1 => bounds.center.x + width / 2 + 3,
+                    _ => right
+                };
+            }
+            else
+                textEnd = row.x + 22 + EditorStyles.label.CalcSize(Label).x;
+
             if (e.type == EventType.Repaint)
             {
-                if (s.alternate)
-                {
-                    bool even = (Mathf.RoundToInt(row.y / row.height) & 1) == 0;
-                    var wash = EditorGUIUtility.isProSkin ? Color.white : Color.black;
-                    wash.a = even ? 0.045f : 0.009f;
-                    EditorGUI.DrawRect(new Rect(0, row.y, row.xMax, row.height), wash);
-                }
-                if (s.decorations)
-                    Paint(row, obj, prefs, flat, textEnd);
+                if (title.ReplacesLabel || s.alternate)
+                    Background(row, bounds, obj, title, s.theme, customIcon, window);
+                if (s.decorations || title.rule?.divider == true)
+                    Paint(row, obj, prefs, flat, textEnd, title, customIcon, window);
                 if (s.lines && !flat)
                     Guides(row, obj.transform, s);
             }
 
-            if (s.active && right - row.x > 40)
+            if (s.active && row.x >= 48 && PrefabStageUtility.GetCurrentPrefabStage() == null)
             {
-                right -= 17;
-                var cell = new Rect(right, row.center.y - 8, 16, 16);
-                HierarchyActions.Activation(window, obj, cell, s);
+                HierarchyActions.Activation(window, obj, new Rect(32, row.center.y - 8, 16, 16), s);
                 if (e.type == EventType.Used)
                     return;
             }
             if (!s.minimal || row.Contains(e.mousePosition) || Selection.Contains(obj))
             {
-                if (s.layers)
-                    Badge(obj, row, ref right, textEnd, false, s.childLayers);
-                if (s.tags)
-                    Badge(obj, row, ref right, textEnd, true, false);
-                if (s.components && right > textEnd + 16)
+                right = HierarchyDetails.Draw(obj, row, textEnd, right, styled, s);
+                if (s.components && (!styled || s.theme.showIcons) && right >= textEnd + 16)
                     ComponentStrip.Draw(obj, new Rect(textEnd, row.y, right - textEnd, row.height), s);
             }
             if (s.decorations && e.type != EventType.Used)
                 GameObjectIconWindow.HandleRowInput(row, obj);
         }
 
-        private static void SceneRow(RowId id, Rect row)
+        private static Color CanvasColor => EditorGUIUtility.isProSkin
+            ? new Color32(56, 56, 56, 255) : new Color32(200, 200, 200, 255);
+
+        private static Color Opaque(Color paper)
         {
-            if (!HierarchySceneMenu.CanSwitch)
+            if (paper.a >= 1)
+                return paper;
+            var result = Color.Lerp(CanvasColor, paper, paper.a);
+            result.a = 1;
+            return result;
+        }
+
+        private static void ObjectIcon(Rect row, GameObject obj, Texture icon)
+        {
+            var slot = new Rect(row.x, row.center.y - 8, 16, 16);
+            GUI.DrawTexture(slot, icon, ScaleMode.ScaleToFit);
+            if (PrefabUtility.IsAddedGameObjectOverride(obj))
+            {
+                var overlay = EditorGUIUtility.FindTexture("PrefabOverlayAdded Icon");
+                if (overlay != null)
+                    GUI.DrawTexture(slot, overlay, ScaleMode.ScaleToFit);
+            }
+        }
+
+        private static void Background(Rect row, Rect bounds, GameObject obj, RowTitle title,
+            HierarchyTheme theme, Texture icon, EditorWindow window)
+        {
+            bool selected = HierarchyToolbar.Highlighted(window, obj);
+            if (!title.ReplacesLabel && selected)
                 return;
+
+            // Leave Unity's foldout, visibility, picking and prefab indicators clickable.
+            Color paper = Opaque(title.ReplacesLabel ? title.rule.Background : theme.Stripe(row));
+            var area = row;
+            if (!title.ReplacesLabel || obj.transform.parent == null)
+            {
+                // Unity reserves the first 34 points for visibility, picking and overrides.
+                float end = row.x - (obj.transform.childCount > 0 ? Indent : 0);
+                if (end > 34)
+                    EditorGUI.DrawRect(new Rect(34, row.y, end - 34, row.height), paper);
+            }
+            if (title.ReplacesLabel)
+            {
+                EditorGUI.DrawRect(area, paper);
+                if (selected)
+                    EditorGUI.DrawRect(area, new Color(0.2f, 0.44f, 0.8f, 0.42f));
+                if (icon != null)
+                    ObjectIcon(row, obj, icon);
+                title.rule.Lettering.Draw(bounds, Label, false, false, false, false);
+                if (!obj.activeInHierarchy)
+                    EditorGUI.DrawRect(area, new Color(paper.r, paper.g, paper.b, 0.42f));
+            }
+            else
+            {
+                // Keep the native icon (including prefab overlays) and replace only the name.
+                area.xMin += 16;
+                EditorGUI.DrawRect(area, paper);
+                var previous = GUI.contentColor;
+                var ink = Color.white;
+                if (PrefabUtility.IsPartOfPrefabInstance(obj))
+                    ink = PrefabUtility.IsPrefabAssetMissing(obj) ? new Color(1f, 0.42f, 0.42f)
+                        : EditorGUIUtility.isProSkin ? new Color(0.55f, 0.81f, 1f) : new Color(0.15f, 0.48f, 0.88f);
+                if (!obj.activeInHierarchy)
+                    ink.a *= 0.48f;
+                GUI.contentColor = ink;
+                EditorStyles.label.Draw(area, Label, false, false, false, false);
+                GUI.contentColor = previous;
+            }
+            if (area.Contains(Event.current.mousePosition) && !selected)
+                EditorGUI.DrawRect(area, new Color(0.5f, 0.5f, 0.5f, 0.16f));
+        }
+
+        private static void SceneRow(RowId id, Rect row, HierarchyOptions options)
+        {
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
                 var scene = SceneManager.GetSceneAt(i);
                 if (!HierarchyActions.SceneId(scene).Equals(id))
                     continue;
-                Label.text = string.IsNullOrEmpty(scene.name) ? "Untitled" : scene.name;
-                float width = EditorStyles.boldLabel.CalcSize(Label).x + (scene.isDirty ? 12 : 4);
-                var area = new Rect(row.x + 18, row.y, Mathf.Min(width + 16, row.width - 56), row.height);
+                var theme = options.theme;
+                if (theme.sceneHighlight && Event.current.type == EventType.Repaint)
+                {
+                    int h = Mathf.Clamp(theme.sceneThickness, 1, 16);
+                    EditorGUI.DrawRect(new Rect(row.x - 48, row.center.y - h / 2f, 34, h), theme.sceneColor);
+                }
+                if (!options.scenes || !HierarchySceneMenu.CanSwitch)
+                    return;
+                Label.text = string.IsNullOrEmpty(scene.name) ? Text("Untitled") : scene.name;
+                var style = scene == SceneManager.GetActiveScene() ? EditorStyles.boldLabel : EditorStyles.label;
+                if (!scene.isLoaded)
+                    Label.text += " (not loaded)";
+                float width = style.CalcSize(Label).x + (scene.isDirty ? 12 : 4);
+                var area = new Rect(row.x + 18, row.y, Mathf.Min(width + 16, row.width - 38), row.height);
                 if (area.width < 10)
                     return;
                 if (Event.current.type == EventType.Repaint)
                 {
                     EditorGUIUtility.AddCursorRect(area, MouseCursor.Link);
-                    GUI.Label(new Rect(area.xMax - 15, row.y, 15, row.height), "▾", EditorStyles.centeredGreyMiniLabel);
+                    GUI.Label(new Rect(area.xMax - 15, row.y, 15, row.height), Content("▾", "Switch Scene"),
+                        EditorStyles.centeredGreyMiniLabel);
                 }
                 if (Event.current.type == EventType.MouseDown && Event.current.button == 0 &&
                     Event.current.clickCount == 1 && Event.current.modifiers == EventModifiers.None &&
@@ -164,59 +260,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     HierarchySceneMenu.Show(GUIUtility.GUIToScreenRect(area), scene);
                 }
                 return;
-            }
-        }
-
-        private static void Badge(GameObject obj, Rect row, ref float right, float left, bool tag, bool children)
-        {
-            if (right - left < 48)
-                return;
-            string value = tag ? obj.tag : LayerMask.LayerToName(obj.layer);
-            if (string.IsNullOrEmpty(value))
-                value = obj.layer.ToString();
-            small ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip };
-            Label.text = value;
-            float width = Mathf.Min(right - left, Mathf.Clamp(small.CalcSize(Label).x + 8, 44, 86));
-            right -= width;
-            Rect r = new Rect(right, row.y, width - 2, row.height);
-            if (Event.current.type == EventType.Repaint)
-                EditorGUI.DrawRect(new Rect(r.x, r.y + 1, r.width, r.height - 2), new Color(0.55f, 0.55f, 0.55f, 0.14f));
-            if (!GUI.Button(r, Label, small) || !HierarchyActions.Editable(obj))
-                return;
-            var menu = new GenericMenu();
-            foreach (string item in tag ? InternalEditorUtility.tags : InternalEditorUtility.layers)
-            {
-                menu.AddItem(new GUIContent(item), item == value, () =>
-                {
-                    if (!HierarchyActions.Editable(obj))
-                        return;
-                    if (tag)
-                    {
-                        Undo.RecordObject(obj, Text("Tags"));
-                        obj.tag = item;
-                        if (PrefabUtility.IsPartOfPrefabInstance(obj))
-                            PrefabUtility.RecordPrefabInstancePropertyModifications(obj);
-                    }
-                    else
-                        SetLayer(obj, LayerMask.NameToLayer(item), children);
-                });
-            }
-            menu.DropDown(r);
-        }
-
-        internal static void SetLayer(GameObject obj, int layer, bool children)
-        {
-            if (layer < 0 || layer > 31 || !HierarchyActions.Editable(obj))
-                return;
-            foreach (Transform node in children ? obj.GetComponentsInChildren<Transform>(true) : new[] { obj.transform })
-            {
-                var target = node.gameObject;
-                if (!HierarchyActions.Editable(target) || target.layer == layer)
-                    continue;
-                Undo.RecordObject(target, Text("Layers"));
-                target.layer = layer;
-                if (PrefabUtility.IsPartOfPrefabInstance(target))
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(target);
             }
         }
 
@@ -231,18 +274,17 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return data.TryGetColor(obj, out Color color, out subtree) ? color : (Color?)null;
         }
 
-        private static void Paint(Rect row, GameObject obj, HierarchyPreferences prefs, bool flat, float textEnd)
+        private static void Paint(Rect row, GameObject obj, HierarchyPreferences prefs, bool flat, float textEnd,
+            RowTitle title, Texture icon, EditorWindow window)
         {
             ObjectRowColors data = prefs.RowColors;
-            RowKind kind = data.Kind(obj);
             var s = prefs.options;
-            if (kind == RowKind.Object && s.headers && !string.IsNullOrEmpty(s.prefix) &&
-                Label.text.StartsWith(s.prefix, StringComparison.Ordinal))
+            RowKind kind = s.decorations ? data.Kind(obj) : RowKind.Object;
+            if (kind == RowKind.Object && title.rule?.divider == true)
                 kind = RowKind.Divider;
-
-            Color? tint = ColorFor(obj, data, out _);
+            Color? tint = s.decorations ? ColorFor(obj, data, out _) : null;
             bool inherited = false;
-            if (!flat && (data.HasMarks || GameObjectIconWindow.HasRegionPreview))
+            if (s.decorations && !flat && (data.HasMarks || GameObjectIconWindow.HasRegionPreview))
             {
                 float column = row.x;
                 float right = row.x;
@@ -267,7 +309,19 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
 
             if (kind == RowKind.Divider && !tint.HasValue)
-                tint = s.headerColor;
+                tint = title.rule?.divider == true ? title.rule.Background : s.theme.dividerColor;
+            bool replaceIcon = !title.ReplacesLabel && icon != null;
+            if (replaceIcon)
+            {
+                // Clear the cube under transparent artwork before applying the row tint.
+                var slot = new Rect(row.x, row.y, 16, row.height);
+                bool selected = HierarchyToolbar.Highlighted(window, obj);
+                EditorGUI.DrawRect(slot, s.alternate && !selected ? Opaque(s.theme.Stripe(row)) : CanvasColor);
+                if (selected)
+                    GUI.skin.FindStyle("TV Selection")?.Draw(slot, false, false, true, HierarchyToolbar.TreeFocused(window));
+                else if (row.Contains(Event.current.mousePosition))
+                    EditorGUI.DrawRect(slot, new Color(0.5f, 0.5f, 0.5f, 0.16f));
+            }
             if (tint.HasValue)
             {
                 Color bg = tint.Value;
@@ -282,21 +336,19 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     EditorGUI.DrawRect(new Rect(row.x, row.y, row.width, 1), rule);
                 }
             }
-            var preview = GameObjectIconWindow.GetRowPreview(obj);
-            if (kind == RowKind.Folder || preview.HasIcon)
+            if (replaceIcon)
             {
-                var icon = preview.HasIcon ? preview.Icon : EditorGUIUtility.IconContent("Folder Icon").image;
-                var r = new Rect(row.x, row.y, row.height, row.height);
-                if (icon == null)
-                    icon = EditorGUIUtility.IconContent("GameObject Icon").image;
-                if (icon != null)
-                    GUI.DrawTexture(r, icon, ScaleMode.ScaleToFit);
+                var original = GUI.color;
+                if (!obj.activeInHierarchy)
+                    GUI.color = original * new Color(1, 1, 1, 0.48f);
+                ObjectIcon(row, obj, icon);
+                GUI.color = original;
             }
         }
 
         // Unity has already drawn the text and prefab state when this callback runs.
         // Keep the gutter and empty part of the row saturated, with a soft dip under
-        // the foreground. Unity remains the only renderer of names and prefab badges.
+        // the foreground so the text and prefab badges remain readable.
         private static void TintRow(Rect row, Color tint, float textEnd)
         {
             if (foregroundTint == null)

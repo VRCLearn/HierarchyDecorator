@@ -77,12 +77,35 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             if (owner == null || obj == null || Tree?.GetValue(owner) is not object tree || Expand == null)
                 return;
-            Collapse(owner);
-            var parents = new Stack<GameObject>();
-            for (Transform p = obj.transform; p != null; p = p.parent)
-                parents.Push(p.gameObject);
-            while (parents.Count != 0)
-                Expand.Invoke(tree, new object[] { Id(parents.Pop()), true });
+            if (!obj.scene.IsValid() || !obj.scene.isLoaded)
+                return;
+
+            // Limit a single click to this scene. Keep the expanded state of other scenes.
+            void FoldBranch(Transform root, bool open)
+            {
+                if (root.childCount > 0)
+                    Expand.Invoke(tree, new object[] { Id(root.gameObject), open });
+            }
+
+            Transform path = null;
+            for (Transform node = obj.transform; node != null; node = node.parent)
+            {
+                for (int i = 0; i < node.childCount; ++i)
+                {
+                    Transform child = node.GetChild(i);
+                    if (child != path)
+                        FoldBranch(child, false);
+                }
+                path = node;
+            }
+            foreach (GameObject root in obj.scene.GetRootGameObjects())
+                if (root.transform != path)
+                    FoldBranch(root.transform, false);
+            var chain = new Stack<Transform>();
+            for (var item = obj.transform; item != null; item = item.parent)
+                chain.Push(item);
+            while (chain.Count > 0)
+                FoldBranch(chain.Pop(), true);
             owner.Repaint();
         }
 
@@ -186,6 +209,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static int originDepth;
         private static int undoGroup;
         private static bool desired;
+        private static bool limitToSelection;
         private static readonly HashSet<GameObject> Visited = new HashSet<GameObject>();
 
         internal static void EndSwipe()
@@ -210,7 +234,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
                         EditorGUIUtility.whiteTexture, ScaleMode.StretchToFill, true, 0, tint, 0, 4);
                 }
                 else
-                    EditorStyles.toggle.Draw(cell, false, false, obj.activeSelf, false);
+                {
+                    // The leftmost two points belong to the prefab override marker.
+                    var check = cell;
+                    check.xMin += 2;
+                    EditorStyles.toggle.Draw(check, false, false, obj.activeSelf, false);
+                }
                 EditorGUIUtility.AddCursorRect(cell, MouseCursor.Link);
                 return;
             }
@@ -224,18 +253,20 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 {
                     Undo.IncrementCurrentGroup();
                     undoGroup = Undo.GetCurrentGroup();
+                    limitToSelection = s.selectionOnly && Selection.gameObjects.Length > 1;
                     originDepth = Depth(obj);
                     Visited.Add(obj);
                     swipeOwner = window;
                 }
-                SetActive(obj, desired, e.shift);
+                if (!s.swipe || e.shift || !limitToSelection || Selection.Contains(obj))
+                    SetActive(obj, desired, e.shift);
                 e.Use();
             }
             else if (e.type == EventType.MouseDrag && Visited.Count > 0 && window == swipeOwner && s.swipe)
             {
                 int depth = Depth(obj);
                 if (Visited.Add(obj) && (!s.sameState || obj.activeSelf != desired) &&
-                    (!s.selectionOnly || Selection.gameObjects.Length == 0 || Selection.Contains(obj)) &&
+                    (!limitToSelection || Selection.Contains(obj)) &&
                     (s.depth == SwipeDepth.All || depth == originDepth ||
                      s.depth == SwipeDepth.Deeper && depth > originDepth || s.depth == SwipeDepth.Shallower && depth < originDepth))
                     SetActive(obj, !obj.activeSelf, false);

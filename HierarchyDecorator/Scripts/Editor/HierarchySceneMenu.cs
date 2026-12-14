@@ -91,8 +91,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             private float rowHeight;
             private Scene sourceScene;
-            private string favoritesKey;
-            private HashSet<string> favorites;
+            private readonly HashSet<string> favorites = new HashSet<string>(StringComparer.Ordinal);
             private readonly List<SceneEntry> scenes = new List<SceneEntry>();
             private readonly List<SceneEntry> filtered = new List<SceneEntry>();
             private SearchField searchField;
@@ -113,8 +112,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 wantsMouseMove = true;
                 searchField = new SearchField();
                 rowHeight = Mathf.Max(1f, anchor.height);
-                favoritesKey = "com.vrclearn.hierarchydecorator.sceneBookmarks." + Hash128.Compute(Application.dataPath);
-                favorites = new HashSet<string>(EditorPrefs.GetString(favoritesKey, string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+                HierarchyPreferences.Changed += RefreshBookmarks;
                 Texture icon = EditorGUIUtility.ObjectContent(null, typeof(SceneAsset)).image;
                 foreach (string guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
                 {
@@ -128,6 +126,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 position = GameObjectIconWindow.FitPopupToDesktop(new Vector2(anchor.x, anchor.yMax), size);
                 ShowPopup();
                 Focus();
+            }
+
+            private void OnDisable() => HierarchyPreferences.Changed -= RefreshBookmarks;
+
+            private void RefreshBookmarks()
+            {
+                SortAndFilter();
+                Repaint();
             }
 
             private void OnLostFocus()
@@ -202,13 +208,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 GUIContent star = favorite ? removeFavorite : hovered || index == selectedIndex ? addFavorite : GUIContent.none;
                 if (GUI.Button(starRect, star, starStyle))
                 {
-                    if (favorite) favorites.Remove(entry.Guid);
-                    else favorites.Add(entry.Guid);
-                    var saved = new List<string>(favorites);
-                    saved.Sort(StringComparer.Ordinal);
-                    EditorPrefs.SetString(favoritesKey, string.Join(",", saved.ToArray()));
-                    SortAndFilter();
-                    Repaint();
+                    HierarchyPreferences.instance.ToggleSceneBookmark(entry.Guid);
                     return;
                 }
 
@@ -268,6 +268,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
             private void SortAndFilter()
             {
+                favorites.Clear();
+                favorites.UnionWith(HierarchyPreferences.instance.SceneBookmarks);
                 scenes.Sort((left, right) =>
                 {
                     int order = favorites.Contains(right.Guid).CompareTo(favorites.Contains(left.Guid));

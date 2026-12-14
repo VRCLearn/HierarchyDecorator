@@ -1,6 +1,7 @@
 // Copyright (c) 2026 VRCLearn. SPDX-License-Identifier: MIT OR Apache-2.0
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -24,6 +25,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [SerializeField] private List<Mark> marks = new List<Mark>();
         [NonSerialized] private Dictionary<string, Mark> index;
         private static readonly Dictionary<GameObject, string> Identities = new Dictionary<GameObject, string>();
+        // Some Unity 6 prefab stages expose the file ID only through the editor's
+        // read-only hint. Never generate an ID or modify the prefab to store a tint.
+        private static readonly Func<UnityEngine.Object, ulong> SavedFileId =
+            typeof(Unsupported).GetMethod("GetFileIDHint", BindingFlags.NonPublic | BindingFlags.Static,
+                null, new[] { typeof(UnityEngine.Object) }, null)
+                ?.CreateDelegate(typeof(Func<UnityEngine.Object, ulong>)) as Func<UnityEngine.Object, ulong>;
         private static string session;
         private static string Session
         {
@@ -63,14 +70,24 @@ namespace VRCLearn.HierarchyDecorator.Editor
             string key;
             if (global.targetObjectId != 0 && global.assetGUID != default)
                 key = global.ToString();
-            else if (global.targetObjectId != 0 && PrefabStageUtility.GetPrefabStage(obj) is PrefabStage stage)
-                key = AssetDatabase.AssetPathToGUID(stage.assetPath) + "/" + global.targetObjectId + "/" + global.targetPrefabId;
             else
+            {
+                key = null;
+                var stage = PrefabStageUtility.GetPrefabStage(obj);
+                if (stage != null && stage.IsPartOfPrefabContents(obj))
+                {
+                    var local = global.targetObjectId;
+                    if (local == 0 && SavedFileId != null)
+                        local = SavedFileId(obj);
+                    if (local != 0)
+                        key = AssetDatabase.AssetPathToGUID(stage.assetPath) + "/" + local + "/" + global.targetPrefabId;
+                }
 #if UNITY_6000_5_OR_NEWER
-                key = Session + EntityId.ToULong(obj.GetEntityId());
+                key ??= Session + EntityId.ToULong(obj.GetEntityId());
 #else
-                key = Session + obj.GetInstanceID();
+                key ??= Session + obj.GetInstanceID();
 #endif
+            }
             Identities[obj] = key;
             return key;
         }
@@ -109,17 +126,17 @@ namespace VRCLearn.HierarchyDecorator.Editor
         }
 
         internal bool HasMarks => marks.Count != 0;
-        private Mark Find(GameObject obj)
+        private Mark Find(GameObject obj) => HasMarks && obj != null ? FindKey(Identity(obj)) : null;
+
+        private Mark FindKey(string key)
         {
-            if (!HasMarks || obj == null)
-                return null;
             if (index == null)
             {
                 index = new Dictionary<string, Mark>();
                 foreach (var item in marks)
                     index[item.key] = item;
             }
-            index.TryGetValue(Identity(obj), out Mark result);
+            index.TryGetValue(key, out Mark result);
             return result;
         }
 

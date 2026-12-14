@@ -19,8 +19,11 @@ Use a new disposable path each time. Launch the matching Unity Editor with `-pro
 | `HierarchyDecoratorCI.CompileCheck.Run` | Batch | `Logs/compile-result.json` |
 | `HierarchyDecoratorCI.HierarchyProbe.Run` | Graphical | `Logs/Series/results.txt` and screenshots |
 | `HierarchyDecoratorCI.SceneSwitchProbe.Run` | Batch | `Logs/SceneSwitchProbe/result.json` |
+| `HierarchyDecoratorCI.PersonalSettingsProbe.Run` | Graphical, twice in a separate fresh project | Default settings on first launch and saved preferences on the second |
 
-For the optional SDK test, install the VRChat Avatars SDK and Modular Avatar in the disposable project. Run `HierarchyDecoratorCI.SdkIconProbe.Run` in batch mode with graphics enabled. `Logs/sdk-icons.txt` records the ten component types checked against their dedicated icon providers.
+For the optional SDK test, install the VRChat Avatars SDK and Modular Avatar in the disposable project. Run `HierarchyDecoratorCI.SdkIconProbe.Run` in batch mode with graphics enabled. `Logs/sdk-icons.txt` records 25 component types checked against their dedicated icon providers. For the mirror, use a separate disposable project with the Worlds SDK, create `ProjectSettings/WorldIconProbe.enabled`, and run the same entry point.
+
+The personal settings test writes synthetic data into the disposable project's UserSettings folder. Keep this fixture separate from the graphical tests and from your own Unity projects.
 
 The interaction suite creates fixture scenes and a prefab. It changes only the disposable project's fixture assets and local settings. With ProjectDecorator installed, it also captures the companion preference pages. The scene test can be run interactively to exercise Unity's dirty scene prompts. Cancel the first prompt and discard the second for each fixture.
 

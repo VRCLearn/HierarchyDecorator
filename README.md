@@ -9,29 +9,48 @@ Use Unity **2022.3 or newer**. Install one copy per project.
 - For the latest published version, add the [VPM repository](https://vrclearn.github.io/HierarchyDecorator/) to VCC or ALCOMD, or import the UnityPackage from [Releases](https://github.com/VRCLearn/HierarchyDecorator/releases).
 - For the development version described here, use **Package Manager → Add package from git URL** with `https://github.com/VRCLearn/HierarchyDecorator.git#main`.
 
-The redesigned edition starts with a new settings file. It does not import earlier settings, remove other packages or change existing scene objects on installation. If switching from a previous Assets installation, remove the previous package before importing this edition. Keep a backup of your project and personal settings.
+## Preferences
+
+HierarchyDecorator loads project preferences only from `UserSettings/HierarchyDecorator.asset`. If this file is absent, the editor starts with defaults. Configure your display options and component filters in Preferences.
+
+Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or **Preferences → HierarchyDecorator**. The language selector applies to all installed UnityDecorator tools that share the preference.
 
 ## Navigate
 
 - **Drag a scene object onto the top bar** to bookmark it. Drop several objects together or drag a bookmark to reorder. Click to select and ping. Right-click for actions, or middle-click to remove the bookmark. A bookmark never deletes the object.
 - **Narrow window?** Open **»** to filter bookmarks. Objects in closed scenes remain listed. Reopen the scene to make them available again. Save new scenes before closing to give bookmarks persistent identities.
 - **Click the magnifier** to use the native Hierarchy search. Press Escape to return to the toolbar. The native Create control stays on the left.
-- **Click the collapse button** to close all branches. Shift-click to isolate the selected branch.
+- **Click the fold button** to show the selected object and its direct children, keeping its ancestors open. Other branches in the same scene fold. This also works in Prefab Mode. **Double-click** to show just the roots of all loaded scenes.
 - **Click a scene name** to search project scenes. Star frequently used scenes to keep them at the top. Choosing a loaded scene activates it. Choosing a new one replaces the source scene and prompts for any unsaved changes there. Other open scenes stay loaded.
 
 ## Organize
 
-**Alt-click an object row** for the palette. Hover to preview a color, click to apply, or hold Alt while choosing it to include descendants. Nested regions keep their own indentation bands. Choose **Folder** or **Divider** to group rows visually without adding components, renaming objects or changing parents. The default heading prefix is `---`.
+**Click the object icon** or **Alt-click its row** for the palette. Hover to preview a color, click to apply, or hold Alt while choosing it to include descendants. Nested regions keep their own indentation bands. Choose **Folder** or **Divider** to group rows visually without adding components, renaming objects or changing parents.
 
 Use **+** to add a color or choose a project texture. Export and import custom swatches in **Visual → Palette**. A palette stores color values and texture GUIDs. The destination project must already contain a referenced texture with the same GUID.
 
-Use the Visual tab for solid, dashed or dotted branch guides, alternating rows and a minimal mode that shows details only on hover or selection.
+### Automatic headings
+
+Name an object using a prefix and a space. These rules change the displayed label and preserve the object's name.
+
+| Example | Default appearance |
+| --- | --- |
+| `= Environment` | Centered heading |
+| `- Lighting` | Left-aligned subheading |
+| `+ Audio` | Centered accent heading |
+
+Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and decide whether tags, layers and component icons appear on styled rows. The first match wins. Choose a literal prefix with or without a required space, or a regular expression starting at the beginning of the name. For example, `\[(.+?)\] (.+)` displays the two captured groups together. Invalid expressions are skipped. Set the font, size, alignment, case, and foreground and background colors for light and dark themes. Divider rules keep the native label.
+
+**Visual** also controls alternating row colors in both themes, scene highlights and their thickness, and a minimal mode that reveals details on hover or selection. Under **General → Hierarchy**, choose a shared line color, solid, dashed or dotted direct and ancestor lines, and optional horizontal connectors.
 
 ## Edit in place
 
-- Click the rightmost checkbox to toggle one object. Shift-click a selected object to apply its new state to the selection. Enable swipe mode to toggle rows as you drag. Limit the gesture by starting state, depth or selection.
-- Click a component icon to toggle an Inspector-enabled component. Stacked icons act on the matching components. **Alt-click** to inspect, edit and pin a floating inspector. **Right-click** to hide a component type. Restore it in **Components → Hidden Types**.
-- Turn on tags and layers in **Components**. Applying a layer to children is optional. VRChat and Modular Avatar icons are supported when the associated SDKs are present.
+- **Active state** — Click the checkbox or dot on the left. Shift-click a selected object to apply its new state to the whole selection, including offscreen objects. Shift-click outside the selection to change only that object. By default, dragging changes rows with the starting state and stays within a multiple selection. **General** offers four depth modes and independent switches for those limits. Active controls stay hidden in Prefab Mode.
+- **Tags and layers** — Enable either or both in **General**. Choose the horizontal or vertical order, hide Untagged, and use default, solid or name-based colors. Click a label to change the current selection when multiple objects are selected, or the clicked object otherwise. Layers include direct children by default. Disable that option for just the targets, or explicitly include all descendants.
+- **Component controls** — Click an icon to toggle components with an enable checkbox. **Alt-click** to edit in a floating inspector without moving selection. Choose a component from the menu for a stack. Pin the inspector with its pin or drag its title bar. Right-click a single component for Unity’s context menu. **Shift-right-click** to hide a type.
+- **Display** — In **Components**, Transform and individual components are visible by default. Stack by icon or by type. A stack follows the first toggleable component and changes every eligible member together. Set the icon limit after stacking, with zero for unlimited. Hover over **+N** for names, or click to inspect. Missing scripts have an independent warning.
+- **Component filters** — In **Components**, use the left sidebar to set separate defaults for Unity components and scripts. Pick a category or add a group and drag scripts from the Project window. Search narrows the current list. **Reset All**, **Show All** and **Exclude All** affect only the matching types.
+- **Per-type rules** — Check a type to show it or uncheck it to exclude it, even when its category default changes. Right-click the type and choose **Default** to follow the category default again. The **Excluded** category collects explicit exclusions. VRChat and Modular Avatar icons are enabled automatically when the corresponding SDKs are present.
 - **Hover shortcuts** start off. Enable them in General and point at an object in the focused Hierarchy.
 
 | Key | Action |
@@ -45,9 +64,11 @@ Use the Visual tab for solid, dashed or dotted branch guides, alternating rows a
 
 ## Personal settings and scene edits
 
-Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or **Preferences → HierarchyDecorator**. Choose automatic language detection, English, Japanese, Korean, Traditional Chinese or Simplified Chinese. Restore defaults resets display and input options while keeping bookmarks and palette entries.
+Choose automatic language detection, English, Japanese, Korean, Traditional Chinese or Simplified Chinese. The restore button beside GitHub asks for confirmation, then resets display, input, styles and filters. It preserves personal row colors, bookmarks and palette entries.
 
-Row colors, grouping, object bookmarks and display options live in `UserSettings/HierarchyDecorator.asset`. Scene bookmarks use per-project Editor preferences. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
+Row colors, grouping, object and scene bookmarks, and display options live in `UserSettings/HierarchyDecorator.asset`. Scene bookmarks use scene GUIDs. Keep the settings file and scene metadata when moving a project. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
+
+Editor extensions can add preference tabs by implementing `VRCLearn.HierarchyDecorator.Editor.IHierarchySettingsPage` on a concrete class with a public parameterless constructor. Supply a title, sort order and IMGUI drawing method. Extension pages follow the three built-in tabs.
 
 ## License
 
