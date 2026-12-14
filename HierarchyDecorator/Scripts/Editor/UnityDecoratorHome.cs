@@ -14,7 +14,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
     {
         private const string Root = "UnityDecorator";
         private readonly Tool[] tools;
-        private readonly Tool utilities;
+        private readonly Tool suitePackage;
         private static Tool currentPackage;
         private static GUIStyle versionStyle;
 
@@ -64,8 +64,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private UnityDecoratorHome(Type[] pages) : base(Root, SettingsScope.User)
         {
             var installed = pages.Select(t => new Tool(t)).ToArray();
-            utilities = installed.SingleOrDefault(tool => tool.Name == "Utilities");
-            tools = installed.Where(tool => tool != utilities).ToArray();
+            suitePackage = installed.SingleOrDefault(tool => tool.Name == Root);
+            tools = installed.Where(tool => tool != suitePackage).ToArray();
             keywords = installed.Select(t => t.Name).Concat(new[] { Root, "Language", "GitHub",
                 "言語", "언어", "語言", "语言" });
         }
@@ -79,12 +79,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 var assembly = page.Assembly;
                 string id = assembly.GetName().Name;
-                repository = id.Split('.')[1];
-                Name = repository == Root ? "Utilities" : repository;
+                Name = id.Split('.')[1];
                 Version = PackageInfo.FindForAssembly(assembly)?.version ?? AssetVersion(id);
             }
 
-            private readonly string repository;
             private UnityWebRequest request;
             private string status = "Check for Updates";
             private string latest;
@@ -96,7 +94,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     EditorStyles.miniButton.CalcSize(new GUIContent(SettingsLocalization.Text("Check for Updates"))).x + 10));
                 var button = new Rect(row.xMax - width, row.center.y - 10, width, 20);
                 string label = releaseUrl == null ? SettingsLocalization.Text(status) : latest + " ↗";
-                string hint = repository + (latest == null ? "" : " · GitHub " + latest) + "\n" +
+                string hint = Name + (latest == null ? "" : " · GitHub " + latest) + "\n" +
                     SettingsLocalization.Text(releaseUrl == null ? "Check for Updates" : "Open Release");
                 using (new EditorGUI.DisabledScope(request != null))
                 {
@@ -117,7 +115,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 try
                 {
                     request = UnityWebRequest.Get("https://api.github.com/repos/VRCLearn/" +
-                        Uri.EscapeDataString(repository) + "/releases/latest");
+                        Uri.EscapeDataString(Name) + "/releases/latest");
                     request.timeout = 10;
                     request.SetRequestHeader("User-Agent", "UnityDecorator-Editor");
                     request.SendWebRequest();
@@ -183,7 +181,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 if (!TryVersion(local.Split('-')[0], out var installed)) return "Unknown version";
                 if (installed > remote) return "Local is newer";
                 if (installed == remote && !local.Contains("-")) return "Up to date";
-                releaseUrl = "https://github.com/VRCLearn/" + Uri.EscapeDataString(repository) +
+                releaseUrl = "https://github.com/VRCLearn/" + Uri.EscapeDataString(Name) +
                     "/releases/tag/" + tag;
                 return "Open Release";
             }
@@ -252,10 +250,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 EditorGUI.DrawRect(new Rect(header.x, header.y + 12, 4, 18), accent);
 
             float start = header.x + (home == null ? 11 : 35);
-            bool showUtilities = home?.utilities != null;
             string reset = SettingsLocalization.Text("Restore Defaults");
             float resetWidth = Mathf.Max(65, EditorStyles.miniButton.CalcSize(new GUIContent(reset)).x + 10);
-            float room = header.xMax - start - (showUtilities ? 72 : 0);
+            float room = header.xMax - start;
             float titleWidth = titleStyle.CalcSize(new GUIContent(title)).x;
             bool compact = header.width < 360 || room < titleWidth + resetWidth + 78;
             if (compact) resetWidth = 28;
@@ -263,21 +260,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
             var link = new Rect(header.xMax - linkWidth, header.y + 11, linkWidth, 20);
             var defaults = new Rect(link.x - 4 - resetWidth, link.y, resetWidth, 20);
             float end = defaults.x - 6;
-            if (showUtilities)
-            {
-                var shortcut = new Rect(defaults.x - 72, link.y, 68, 20);
-                end = shortcut.x - 6;
-                if (GUI.Button(shortcut, home.utilities.Name, EditorStyles.miniButton))
-                {
-                    SettingsService.OpenUserPreferences(Root + "/" + home.utilities.Name);
-                    GUIUtility.ExitGUI();
-                }
-            }
             DrawTitle(new Rect(start, header.y, Mathf.Max(0, end - start), header.height),
                 title, titleStyle, version);
 
-            string hint = restore == null ? "No settings to reset" :
-                home == null ? "Restore Default Settings" : "Reset shared language to Auto";
+            string hint = restore == null ? "No settings to reset" : "Restore Default Settings";
             using (new EditorGUI.DisabledScope(restore == null))
             {
                 if (GUI.Button(defaults, new GUIContent(compact ? "↺" : reset, SettingsLocalization.Text(hint)),
@@ -290,14 +276,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (GUI.Button(link, new GUIContent(compact ? "↗" : "GitHub ↗",
                 SettingsLocalization.Text("GitHub Repository")), EditorStyles.miniButton))
                 Application.OpenURL(repository);
-        }
-
-        private static void RestoreLanguage()
-        {
-            if (EditorUtility.DisplayDialog(SettingsLocalization.Text("Restore Defaults"),
-                SettingsLocalization.Text("Reset shared language to Auto"),
-                SettingsLocalization.Text("Restore"), SettingsLocalization.Text("Cancel")))
-                SettingsLocalization.Language = SettingsLanguage.Auto;
         }
 
         private static void DrawTitle(Rect area, string title, GUIStyle style, string version)
@@ -329,14 +307,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         public override void OnDeactivate()
         {
-            utilities?.Cancel();
+            suitePackage?.Cancel();
             foreach (var tool in tools) tool.Cancel();
             base.OnDeactivate();
         }
 
         public override void OnGUI(string searchContext)
         {
-            DrawHeader(Root, utilities?.Version, Color.clear, RestoreLanguage, "https://github.com/VRCLearn", this);
+            DrawHeader(Root, suitePackage?.Version, Color.clear, null, "https://github.com/VRCLearn", this);
             var row = Row(22);
             float width = Mathf.Min(155, row.width * 0.55f);
             GUI.Label(new Rect(row.x, row.y, row.width - width, 18), SettingsLocalization.Text("Language"));
@@ -344,8 +322,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 (int)SettingsLocalization.Language, SettingsLocalization.LanguageNames);
             SettingsLocalization.Language = (SettingsLanguage)selected;
 
-            if (utilities != null)
-                GUI.Label(utilities.DrawUpdate(Row(24)), Root);
+            if (suitePackage != null)
+                GUI.Label(suitePackage.DrawUpdate(Row(24)), Root);
 
             if (tools.Length == 0) return;
 
