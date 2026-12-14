@@ -21,10 +21,8 @@ Use a new disposable path each time. Launch the matching Unity Editor with `-pro
 | `HierarchyDecoratorCI.SceneSwitchProbe.Run` | Batch | `Logs/SceneSwitchProbe/result.json` |
 | `HierarchyDecoratorCI.PersonalSettingsProbe.Run` | Graphical, twice in a separate fresh project | Default settings on first launch and saved preferences on the second |
 
-For the optional SDK test, install the VRChat Avatars SDK and Modular Avatar in the disposable project. Run `HierarchyDecoratorCI.SdkIconProbe.Run` in batch mode with graphics enabled. `Logs/sdk-icons.txt` records 25 component types checked against their dedicated icon providers. For the mirror, use a separate disposable project with the Worlds SDK, create `ProjectSettings/WorldIconProbe.enabled`, and run the same entry point.
+### Optional component icons
 
-The personal settings test writes synthetic data into the disposable project's UserSettings folder. Keep this fixture separate from the graphical tests and from your own Unity projects.
-
-The interaction suite creates fixture scenes and a prefab. It changes only the disposable project's fixture assets and local settings. With ProjectDecorator installed, it also captures the companion preference pages. The scene test can be run interactively to exercise Unity's dirty scene prompts. Cancel the first prompt and discard the second for each fixture.
+An Editor assembly can declare `[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconProvider", "Example.Icons")]` and implement `public static UnityEngine.Texture2D Get(System.Type type)` on that class. Return null for unsupported types. Providers are queried in assembly name order until one supplies a texture. The component strip and preferences use the same lookup. Keep the method fast and cache generated textures. Test standalone and with the extension installed.
 
 Check both a current Unity 2022.3 Editor and Unity 6 when changing native window interaction. Include screenshots for visual changes, and test with and without the optional SDKs when changing icon resolution.
