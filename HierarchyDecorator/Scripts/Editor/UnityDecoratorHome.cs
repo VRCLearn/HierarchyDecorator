@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.Compilation;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace VRCLearn.HierarchyDecorator.Editor
 {
@@ -78,8 +79,119 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 var assembly = page.Assembly;
                 string id = assembly.GetName().Name;
-                Name = id == "VRCLearn.UnityDecorator.Editor" ? "Utilities" : id.Split('.')[1];
+                repository = id.Split('.')[1];
+                Name = repository == Root ? "Utilities" : repository;
                 Version = PackageInfo.FindForAssembly(assembly)?.version ?? AssetVersion(id);
+            }
+
+            private readonly string repository;
+            private UnityWebRequest request;
+            private string status = "Check for Updates";
+            private string latest;
+            private string releaseUrl;
+
+            internal Rect DrawUpdate(Rect row)
+            {
+                float width = Mathf.Min(row.width * 0.48f, Mathf.Max(100,
+                    EditorStyles.miniButton.CalcSize(new GUIContent(SettingsLocalization.Text("Check for Updates"))).x + 10));
+                var button = new Rect(row.xMax - width, row.center.y - 10, width, 20);
+                string label = releaseUrl == null ? SettingsLocalization.Text(status) : latest + " ↗";
+                string hint = repository + (latest == null ? "" : " · GitHub " + latest) + "\n" +
+                    SettingsLocalization.Text(releaseUrl == null ? "Check for Updates" : "Open Release");
+                using (new EditorGUI.DisabledScope(request != null))
+                {
+                    if (GUI.Button(button, new GUIContent(label, hint), EditorStyles.miniButton))
+                    {
+                        if (releaseUrl != null) Application.OpenURL(releaseUrl);
+                        else Check();
+                    }
+                }
+                row.xMax = button.x - 6;
+                return row;
+            }
+
+            private void Check()
+            {
+                status = "Checking…";
+                latest = null;
+                try
+                {
+                    request = UnityWebRequest.Get("https://api.github.com/repos/VRCLearn/" +
+                        Uri.EscapeDataString(repository) + "/releases/latest");
+                    request.timeout = 10;
+                    request.SetRequestHeader("User-Agent", "UnityDecorator-Editor");
+                    request.SendWebRequest();
+                    EditorApplication.update += Poll;
+                    AssemblyReloadEvents.beforeAssemblyReload += Cancel;
+                }
+                catch (InvalidOperationException)
+                {
+                    Cancel();
+                }
+            }
+
+            private void Poll()
+            {
+                if (!request.isDone) return;
+                try
+                {
+                    status = Result(request.responseCode, request.result == UnityWebRequest.Result.Success
+                        ? request.downloadHandler.text : null);
+                }
+                finally
+                {
+                    Cancel();
+                    UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+                }
+            }
+
+            internal void Cancel()
+            {
+                if (request == null) return;
+                EditorApplication.update -= Poll;
+                AssemblyReloadEvents.beforeAssemblyReload -= Cancel;
+                request.Dispose();
+                request = null;
+                if (status == "Checking…") status = "Check failed";
+            }
+
+            [Serializable]
+            private sealed class Release
+            {
+                public string tag_name = "";
+                public bool draft = false;
+                public bool prerelease = false;
+            }
+
+            private string Result(long code, string json)
+            {
+                latest = releaseUrl = null;
+                if (code == 404) return "No public release";
+                if (code == 403 || code == 429) return "Access limited";
+                if (code != 200 || string.IsNullOrEmpty(json)) return "Check failed";
+
+                Release release;
+                try { release = JsonUtility.FromJson<Release>(json); }
+                catch (ArgumentException) { return "Check failed"; }
+                if (release == null || release.draft || release.prerelease) return "Check failed";
+                string tag = release.tag_name;
+                if (string.IsNullOrEmpty(tag)) return "Check failed";
+                string number = tag.StartsWith("v", StringComparison.Ordinal) ? tag.Substring(1) : tag;
+                if (!TryVersion(number, out var remote)) return "Check failed";
+                latest = "v" + number;
+                string local = (Version ?? "").Split('+')[0];
+                if (!TryVersion(local.Split('-')[0], out var installed)) return "Unknown version";
+                if (installed > remote) return "Local is newer";
+                if (installed == remote && !local.Contains("-")) return "Up to date";
+                releaseUrl = "https://github.com/VRCLearn/" + Uri.EscapeDataString(repository) +
+                    "/releases/tag/" + tag;
+                return "Open Release";
+            }
+
+            private static bool TryVersion(string text, out System.Version value)
+            {
+                return System.Version.TryParse(text, out value) && value.Build >= 0 &&
+                    value.Revision == -1 && value.ToString() == text;
             }
 
             // UnityPackage installs include the manifest alongside the imported source tree.
@@ -215,6 +327,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
             GUI.Label(badge, label, versionStyle);
         }
 
+        public override void OnDeactivate()
+        {
+            utilities?.Cancel();
+            foreach (var tool in tools) tool.Cancel();
+            base.OnDeactivate();
+        }
+
         public override void OnGUI(string searchContext)
         {
             DrawHeader(Root, utilities?.Version, Color.clear, RestoreLanguage, "https://github.com/VRCLearn", this);
@@ -224,6 +343,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             int selected = EditorGUI.Popup(new Rect(row.xMax - width, row.y, width, 18),
                 (int)SettingsLocalization.Language, SettingsLocalization.LanguageNames);
             SettingsLocalization.Language = (SettingsLanguage)selected;
+
+            if (utilities != null)
+                GUI.Label(utilities.DrawUpdate(Row(24)), Root);
 
             if (tools.Length == 0) return;
 
@@ -235,6 +357,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 var line = Row(31);
                 EditorGUI.DrawRect(new Rect(line.x, line.y, line.width, 1), new Color(0.5f, 0.5f, 0.5f, 0.25f));
+                line = tool.DrawUpdate(line);
                 Color accent = AccentFor(tool.Name);
                 if (line.Contains(Event.current.mousePosition))
                 {
