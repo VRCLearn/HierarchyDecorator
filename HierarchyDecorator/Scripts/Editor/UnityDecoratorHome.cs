@@ -73,7 +73,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 var assembly = page.Assembly;
                 string id = assembly.GetName().Name;
-                Name = id.Split('.')[1];
+                Name = id == "VRCLearn.UnityDecorator.Editor" ? "Utilities" : id.Split('.')[1];
                 Version = PackageInfo.FindForAssembly(assembly)?.version ?? AssetVersion(id);
             }
 
