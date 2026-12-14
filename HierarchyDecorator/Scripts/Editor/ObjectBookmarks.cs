@@ -46,7 +46,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         internal static void Reveal(string key)
         {
-            foreach (ObjectPin pin in HierarchyPreferences.instance.Pins)
+            foreach (ObjectPin pin in HierarchyDecoratorData.instance.Pins)
             {
                 if (pin.key != key)
                     continue;
@@ -71,7 +71,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 padding = new RectOffset()
             };
             entries.Clear();
-            foreach (var pin in HierarchyPreferences.instance.Pins)
+            foreach (var pin in HierarchyDecoratorData.instance.Pins)
             {
                 GameObject obj = pin.Resolve();
                 var name = new GUIContent(obj == null ? pin.label : obj.name, pin.Location(obj));
@@ -133,7 +133,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     (evt.type == EventType.KeyDown && evt.keyCode == KeyCode.Escape))
                 {
                     if (evt.type == EventType.MouseUp && dragGap >= 0)
-                        HierarchyPreferences.instance.MoveBookmark(pressed, gap);
+                        HierarchyDecoratorData.instance.MoveBookmark(pressed, gap);
                     GUIUtility.hotControl = 0;
                     pressed = null;
                     reordering = false;
@@ -163,9 +163,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (active || rect.Contains(Event.current.mousePosition))
                 HierarchyToolbar.Highlight(rect, active);
             var icon = new Rect(rect.x + 6, rect.center.y - 8, 16, 16);
-            var settings = HierarchyPreferences.instance;
+            var settings = HierarchyDecoratorData.instance;
             Color saved = GUI.color;
-            if (settings.options.decorations && entry.target != null &&
+            if (HierarchyPreferences.instance.options.decorations && entry.target != null &&
                 settings.RowColors.TryGetColor(entry.target, out Color color, out _))
                 GUI.color *= color;
             if (entry.icon != null)
@@ -194,13 +194,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     }
                     menu.AddSeparator(string.Empty);
                 }
-                menu.AddItem(SettingsLocalization.Content("Remove Bookmark"), false, () => HierarchyPreferences.instance.RemoveBookmark(entry.key));
+                menu.AddItem(SettingsLocalization.Content("Remove Bookmark"), false, () => HierarchyDecoratorData.instance.RemoveBookmark(entry.key));
                 menu.ShowAsContext();
                 evt.Use();
             }
             else if (evt.type == EventType.MouseDown && inside && evt.button == 2)
             {
-                HierarchyPreferences.instance.RemoveBookmark(entry.key);
+                HierarchyDecoratorData.instance.RemoveBookmark(entry.key);
                 evt.Use();
             }
             else if (evt.type == EventType.MouseDown && inside && evt.button == 0)
@@ -238,7 +238,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             dragGap = -1;
             if (!area.Contains(evt.mousePosition))
                 return;
-            var settings = HierarchyPreferences.instance;
+            var settings = HierarchyDecoratorData.instance;
             var targets = new List<GameObject>();
             foreach (var obj in Objects(DragAndDrop.objectReferences))
                 if (!settings.Contains(ObjectRowColors.Identity(obj)))
@@ -347,7 +347,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     }
                     if (HierarchyToolbar.Button(new Rect(row.xMax, row.y, 22, 22), SettingsLocalization.Content("×", "Remove Bookmark")))
                     {
-                        HierarchyPreferences.instance.RemoveBookmark(entry.key);
+                        HierarchyDecoratorData.instance.RemoveBookmark(entry.key);
                         Repaint();
                     }
                 }

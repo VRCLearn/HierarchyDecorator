@@ -92,9 +92,9 @@ namespace HierarchyDecoratorCI
             Check(EditorGUIUtility.GetIconForObject(target) == asset, "Undo restores project icon");
             Undo.PerformRedo();
             Check(EditorGUIUtility.GetIconForObject(target) == null, "Redo clears project icon");
-            var colors = Field(prefs,"RowColors");
+            var colors = Field(personal,"RowColors");
             object[] entry = { target, default(Color), false };
-            var swatch = (Color)((IList)Field(prefs,"PaletteColors"))[0];
+            var swatch = (Color)((IList)Field(personal,"PaletteColors"))[0];
             Call(picker,"ApplyColor",target,swatch,true);
             Check((bool)Call(colors,"TryGetColor",entry) && (bool)entry[2] && swatch.Equals(entry[1]) &&
                 EditorGUIUtility.GetIconForObject(target) == null, "Custom color region is independent of the icon");
@@ -133,13 +133,13 @@ namespace HierarchyDecoratorCI
             Set(popup,"search","");
             Call(popup,"SortAndFilter");
             string guid = (string)Field(rows[rows.Count - 1],"Guid");
-            const string file = "UserSettings/HierarchyDecorator.asset";
+            const string file = "UserSettings/UnityDecorator/HierarchyDecorator.Data.asset";
             bool Saved() => File.ReadAllLines(file).Any(line => line.Trim() == "- " + guid);
-            Call(prefs,"ToggleSceneBookmark",guid);
+            Call(personal,"ToggleSceneBookmark",guid);
             Check(favorites.Contains(guid) && Saved(),
                 "Scene star persists in project preferences");
             Check((string)Field(rows[0],"Guid") == guid,"Scene bookmarks come first");
-            Call(prefs,"ToggleSceneBookmark",guid);
+            Call(personal,"ToggleSceneBookmark",guid);
             Check(!favorites.Contains(guid) && !Saved(),
                 "Removing a scene star updates the project preferences");
             popup.SendEvent(new Event {type = EventType.KeyDown, keyCode = KeyCode.DownArrow});
@@ -241,7 +241,7 @@ namespace HierarchyDecoratorCI
             Click(new Vector2(40,row.center.y));
             yield return 0.25f;
             Check(root.activeSelf && !stage.scene.isDirty, "No object toggle in Prefab Mode");
-            var data = Field(prefs,"RowColors");
+            var data = Field(personal,"RowColors");
             Call(data,"SetColor",root,(Color)new Color32(103,151,233,255),true);
             var first = root.transform.GetChild(0).gameObject;
             var second = root.transform.GetChild(1).gameObject;
@@ -251,7 +251,7 @@ namespace HierarchyDecoratorCI
             var identities = new[] {root,first,second}.Select(obj => (string)Call(HD("ObjectRowColors"),"Identity",obj)).ToArray();
             Debug.Log("PREFAB_IDS " + string.Join(", ",identities));
             Check(identities.Distinct().Count() == 3,"Every prefab object has its own key");
-            Call(prefs,"Persist");
+            Call(personal,"Persist");
             window.Repaint();
             yield return 0.3f;
             Capture("prefab",window);

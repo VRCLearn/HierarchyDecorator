@@ -11,7 +11,7 @@ Use Unity **2022.3 or newer**. Install one copy per project.
 
 ## Preferences
 
-HierarchyDecorator loads project preferences only from `UserSettings/HierarchyDecorator.asset`. If this file is absent, the editor starts with defaults. Configure your display options and component filters in Preferences.
+Display options and component filters are stored in `UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset`. If this file is absent, the editor starts with defaults. Configure your display options and component filters in Preferences.
 
 Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or **Preferences → HierarchyDecorator**. The language selector applies to all installed UnityDecorator tools that share the preference.
 
@@ -66,7 +66,7 @@ Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and
 
 Choose automatic language detection, English, Japanese, Korean, Traditional Chinese or Simplified Chinese. The restore button beside GitHub asks for confirmation, then resets display, input, styles and filters. It preserves personal row colors, bookmarks and palette entries.
 
-Row colors, grouping, object and scene bookmarks, and display options live in `UserSettings/HierarchyDecorator.asset`. Scene bookmarks use scene GUIDs. Keep the settings file and scene metadata when moving a project. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
+Row colors, grouping, object and scene bookmarks, and custom color and icon palettes live in `UserSettings/UnityDecorator/HierarchyDecorator.Data.asset`. Restoring preferences leaves this file untouched. Scene bookmarks use scene GUIDs. Keep both personal files and scene metadata when moving a project. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
 
 Editor extensions can add preference tabs by implementing `VRCLearn.HierarchyDecorator.Editor.IHierarchySettingsPage` on a concrete class with a public parameterless constructor. Supply a title, sort order and IMGUI drawing method. Extension pages follow the three built-in tabs.
 

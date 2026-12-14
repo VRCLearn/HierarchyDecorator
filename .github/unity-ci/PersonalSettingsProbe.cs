@@ -10,7 +10,7 @@ namespace HierarchyDecoratorCI
     {
         private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public |
             BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
-        private const string Output = "UserSettings/HierarchyDecorator.asset";
+        private const string Output = "UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset";
         private const string Snapshot = "Logs/PersonalSettings.snapshot";
 
         public static void Run()

@@ -36,7 +36,7 @@ namespace HierarchyDecoratorCI
         private static readonly Type Window = typeof(EditorWindow).Assembly.GetType("UnityEditor.SceneHierarchyWindow", true);
         private static readonly Type Settings = HD("HierarchyPreferences");
         private static EditorWindow window;
-        private static object prefs, options;
+        private static object prefs, options, personal;
         private static double next;
         private static IEnumerator steps;
         private static Type HD(string name) => Type.GetType("VRCLearn.HierarchyDecorator.Editor." + name + ", VRCLearn.HierarchyDecorator.Editor", true);
@@ -116,11 +116,12 @@ namespace HierarchyDecoratorCI
 
         private static IEnumerator Steps()
         {
+            personal = HD("HierarchyDecoratorData").GetProperty("instance", Any).GetValue(null);
             prefs = Settings.GetProperty("instance", Any).GetValue(null);
             Call(prefs, "RestoreDefaults");
             options = Field(prefs, "options");
-            ((IList)Field(prefs, "pins")).Clear();
-            ((IList)Field(prefs, "PaletteColors")).Clear();
+            ((IList)Field(personal, "pins")).Clear();
+            ((IList)Field(personal, "PaletteColors")).Clear();
             Check((bool)Field(options, "lines") && (bool)Field(options, "navigation") && !(bool)Field(options, "shortcuts"), "Defaults");
             Check((bool)Field(options, "swipe") && (bool)Field(options, "selectionOnly") &&
                 (bool)Field(options, "sameState") && (bool)Field(options, "childLayers"), "Activation and direct-child defaults");
@@ -169,7 +170,7 @@ namespace HierarchyDecoratorCI
             Node("= Environment");
             Node("- Lighting");
             Node("+ Audio");
-            var colors = Field(prefs, "RowColors");
+            var colors = Field(personal, "RowColors");
             Call(colors, "SetColor", rig, (Color)new Color32(103,151,233,255), true);
             Call(colors, "SetColor", wardrobe, (Color)new Color32(130,181,107,255), true);
             Call(colors, "SetColor", fx, (Color)new Color32(173,125,232,255), false);
@@ -177,19 +178,19 @@ namespace HierarchyDecoratorCI
             Call(colors, "SetKind", wardrobe, Enum.Parse(kind,"Folder"));
             Call(colors, "SetKind", stage, Enum.Parse(kind,"Divider"));
             Check(Call(colors, "Kind", wardrobe).ToString() == "Folder" && Call(colors, "Kind", stage).ToString() == "Divider", "Visual group styles");
-            var pins = (IList)Field(prefs, "pins");
-            Check((bool)Call(prefs, "InsertBookmarks", new[] { rig, head, wardrobe, rig, null }, 0) && pins.Count == 3, "Multiple bookmarks and deduplication");
-            Check(!(bool)Call(prefs, "InsertBookmarks", new[] { head }, 0), "Duplicate rejected");
+            var pins = (IList)Field(personal, "pins");
+            Check((bool)Call(personal, "InsertBookmarks", new[] { rig, head, wardrobe, rig, null }, 0) && pins.Count == 3, "Multiple bookmarks and deduplication");
+            Check(!(bool)Call(personal, "InsertBookmarks", new[] { head }, 0), "Duplicate rejected");
             Check(EditorSceneManager.SaveScene(scene, "Assets/Avatar.unity"), "Save fixture");
             Check(((string)Field(pins[0],"key")).StartsWith("GlobalObjectId_V1-"), "Unsaved pin acquires persistent identity");
             object[] lookup = { rig, default(Color), false };
             Check((bool)Call(colors, "TryGetColor", lookup) && (bool)lookup[2], "Region persists after first save");
             string headKey = (string)Field(pins[1],"key");
-            Call(prefs, "MoveBookmark", headKey, 3);
+            Call(personal, "MoveBookmark", headKey, 3);
             Check((GameObject)Call(pins[2],"Resolve") == head, "Reorder pin");
-            Call(prefs, "RemoveBookmark", headKey);
+            Call(personal, "RemoveBookmark", headKey);
             Check(pins.Count == 2, "Remove pin");
-            Call(prefs, "InsertBookmarks", new[] { head }, 1);
+            Call(personal, "InsertBookmarks", new[] { head }, 1);
             Check(!(bool)Call(HD("ObjectPin"),"Accepts",AssetDatabase.LoadAssetAtPath<GameObject>("Assets/NoObject.prefab")), "Invalid pin rejected");
             var actions = HD("HierarchyActions");
             var strip = HD("ComponentStrip");
@@ -285,13 +286,13 @@ namespace HierarchyDecoratorCI
             Check(hand.layer == 2 && wardrobe.layer == 0, "Explicit recursive layers stay inside the branch");
             Call(details,"Assign",targets,null,0,true,true);
             var palette = HD("PaletteExchange");
-            var swatches = (IList)Field(prefs,"PaletteColors");
+            var swatches = (IList)Field(personal,"PaletteColors");
             swatches.Add(new Color(0.75f,0.22f,0.35f));
-            string json = (string)Call(palette,"Export",prefs);
+            string json = (string)Call(palette,"Export",personal);
             swatches.Clear();
-            Check((bool)Call(palette,"Import",prefs,json) && swatches.Count == 1, "Palette round trip");
-            Check((bool)Call(palette,"Import",prefs,json) && swatches.Count == 1, "Palette merge is idempotent");
-            Check(!(bool)Call(palette,"Import",prefs,"{}") && swatches.Count == 1, "Invalid palette leaves data intact");
+            Check((bool)Call(palette,"Import",personal,json) && swatches.Count == 1, "Palette round trip");
+            Check((bool)Call(palette,"Import",personal,json) && swatches.Count == 1, "Palette merge is idempotent");
+            Check(!(bool)Call(palette,"Import",personal,"{}") && swatches.Count == 1, "Invalid palette leaves data intact");
             var source = Object.Instantiate(spine);
             source.transform.GetChild(0).name = source.transform.GetChild(1).name = "Repeated";
             var prefab = PrefabUtility.SaveAsPrefabAsset(source,"Assets/Joint.prefab");
@@ -503,6 +504,8 @@ namespace HierarchyDecoratorCI
             window.SendEvent(new Event {type=EventType.KeyDown,keyCode=KeyCode.Escape});
             yield return 0.6f;
             Check(bar.resolvedStyle.display == DisplayStyle.Flex, "Escape restores toolbar");
+            const string dataPath = "UserSettings/UnityDecorator/HierarchyDecorator.Data.asset";
+            string savedData = System.IO.File.ReadAllText(dataPath);
             Set(options,"navigation",false);
             Set(options,"collapse",false);
             Call(prefs,"Persist");
@@ -510,6 +513,9 @@ namespace HierarchyDecoratorCI
             Check(window.rootVisualElement.Q<IMGUIContainer>("HierarchyDecorator.Navigation") == null, "Toolbar fully detaches");
             Call(prefs,"RestoreDefaults");
             yield return 0.5f;
+            Check(System.IO.File.ReadAllText(dataPath) == savedData &&
+                !System.IO.File.ReadAllText("UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset").Contains("PaletteColors:"),
+                "Restore does not rewrite the personal data file");
             Check(pins.Count == 3 && swatches.Count == 1,"Restore keeps bookmarks and palette");
             window.Close();
             EditorApplication.hierarchyWindowItemOnGUI -= Observe;

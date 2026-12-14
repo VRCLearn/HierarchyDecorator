@@ -18,7 +18,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             public List<string> textures;
         }
 
-        internal static string Export(HierarchyPreferences prefs)
+        internal static string Export(HierarchyDecoratorData prefs)
         {
             return JsonUtility.ToJson(new Swatches
             {
@@ -28,7 +28,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }, true);
         }
 
-        internal static bool Import(HierarchyPreferences prefs, string json)
+        internal static bool Import(HierarchyDecoratorData prefs, string json)
         {
             if (string.IsNullOrEmpty(json) || json.Length > 262144)
                 return false;
@@ -69,7 +69,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             string path = EditorUtility.SaveFilePanel(Text("Export Palette"), "", "HierarchyPalette", "json");
             if (string.IsNullOrEmpty(path))
                 return;
-            try { File.WriteAllText(path, Export(HierarchyPreferences.instance)); }
+            try { File.WriteAllText(path, Export(HierarchyDecoratorData.instance)); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 EditorUtility.DisplayDialog(Text("Export Palette"), ex.Message, "OK");
@@ -83,7 +83,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 return;
             try
             {
-                if (new FileInfo(path).Length > 262144 || !Import(HierarchyPreferences.instance, File.ReadAllText(path)))
+                if (new FileInfo(path).Length > 262144 || !Import(HierarchyDecoratorData.instance, File.ReadAllText(path)))
                     EditorUtility.DisplayDialog(Text("Import Palette"), Text("Invalid palette"), "OK");
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)

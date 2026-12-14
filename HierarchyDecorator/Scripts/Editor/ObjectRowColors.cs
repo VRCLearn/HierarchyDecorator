@@ -58,7 +58,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             PrefabStage.prefabSaved += obj =>
             {
                 if (Promote(obj.scene))
-                    HierarchyPreferences.instance.Persist();
+                    HierarchyDecoratorData.instance.Persist();
             };
         }
 
@@ -107,7 +107,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         internal static bool Promote(Scene scene)
         {
             Identities.Clear();
-            var store = HierarchyPreferences.instance.RowColors;
+            var store = HierarchyDecoratorData.instance.RowColors;
             bool changed = false;
             foreach (Mark mark in store.marks)
             {

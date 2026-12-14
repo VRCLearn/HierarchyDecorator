@@ -101,7 +101,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             bool flat = HierarchyToolbar.InSearch(window);
             float right = row.xMax - 2;
             var preview = s.decorations ? GameObjectIconWindow.GetRowPreview(obj) : default;
-            bool folder = s.decorations && prefs.RowColors.Kind(obj) == RowKind.Folder;
+            bool folder = s.decorations && HierarchyDecoratorData.instance.RowColors.Kind(obj) == RowKind.Folder;
             Texture customIcon = preview.HasIcon ? preview.Icon
                 : s.decorations || title.ReplacesLabel ? EditorGUIUtility.GetIconForObject(obj) : null;
             if (customIcon == null && folder)
@@ -277,7 +277,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static void Paint(Rect row, GameObject obj, HierarchyPreferences prefs, bool flat, float textEnd,
             RowTitle title, Texture icon, EditorWindow window)
         {
-            ObjectRowColors data = prefs.RowColors;
+            ObjectRowColors data = HierarchyDecoratorData.instance.RowColors;
             var s = prefs.options;
             RowKind kind = s.decorations ? data.Kind(obj) : RowKind.Object;
             if (kind == RowKind.Object && title.rule?.divider == true)

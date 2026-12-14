@@ -45,6 +45,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             EditorApplication.hierarchyChanged += Invalidate;
             EditorApplication.projectChanged += Invalidate;
             HierarchyPreferences.Changed += Invalidate;
+            HierarchyDecoratorData.Changed += Invalidate;
             LanguageChanged += Invalidate;
             AssemblyReloadEvents.beforeAssemblyReload += () =>
             {
@@ -178,10 +179,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 var area = new Rect(left, 0, Mathf.Max(0, width - left - 23), height);
                 var obj = Selection.activeGameObject;
-                string key = obj != null && obj.scene.IsValid() && HierarchyPreferences.instance.Pins.Count > 0
+                string key = obj != null && obj.scene.IsValid() && HierarchyDecoratorData.instance.Pins.Count > 0
                     ? ObjectRowColors.Identity(obj) : null;
                 bookmarks.Draw(area, key);
-                if (HierarchyPreferences.instance.Pins.Count == 0 && area.width > 98 && area.Contains(Event.current.mousePosition))
+                if (HierarchyDecoratorData.instance.Pins.Count == 0 && area.width > 98 && area.Contains(Event.current.mousePosition))
                     GUI.Label(area, Text("Drop objects here"), EditorStyles.centeredGreyMiniLabel);
             }
             if (Button(new Rect(width - 23, 0, 23, height), Icon("Search Icon", "Search Hierarchy")))

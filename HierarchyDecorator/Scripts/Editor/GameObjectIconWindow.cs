@@ -82,7 +82,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             public PaletteLayout(int colorCount)
             {
                 iconHeaderY = ColorTilesY + RowCount(1 + RowColors.Length + colorCount) * TileStep;
-                int extraRows = Mathf.CeilToInt(HierarchyPreferences.instance.paletteIcons.Count / (float)PaletteColumns);
+                int extraRows = Mathf.CeilToInt(HierarchyDecoratorData.instance.paletteIcons.Count / (float)PaletteColumns);
                 hintY = iconHeaderY + 20f + (IconGroups.Length + extraRows) * TileStep;
             }
         }
@@ -201,7 +201,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private static Vector2 GetPaletteSize()
         {
-            HierarchyPreferences settings = HierarchyPreferences.instance;
+            HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
             var layout = new PaletteLayout(settings.PaletteColors.Count);
             return new Vector2(PaletteWidth, Mathf.Clamp(layout.Height, MinPaletteHeight, MaxPaletteHeight));
         }
@@ -335,7 +335,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 Repaint();
             }
 
-            HierarchyPreferences settings = HierarchyPreferences.instance;
+            HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
             Texture2D icon = EditorGUIUtility.GetIconForObject(targetObject);
             Color? selectedColor = settings.RowColors.TryGetColor(targetObject, out Color color, out bool savedRegion) &&
                 IsPaletteColor(settings, color)
@@ -384,7 +384,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        private void DrawColors(HierarchyPreferences settings, Color? selectedColor, bool savedRegion, bool colorRegion,
+        private void DrawColors(HierarchyDecoratorData settings, Color? selectedColor, bool savedRegion, bool colorRegion,
             ref RowPreview hovered)
         {
             EditorGUI.LabelField(new Rect(Left, 24f, 176f, 15f),
@@ -521,7 +521,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private static void AddPaletteColor(Color32 selected)
         {
-            HierarchyPreferences settings = HierarchyPreferences.instance;
+            HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
             int preset = Array.FindIndex(RowColors, entry => ((Color32)entry).Equals(selected));
             int saved = settings.PaletteColors.FindIndex(entry => ((Color32)entry).Equals(selected));
             bool isNew = preset < 0 && saved < 0;
@@ -570,7 +570,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 LoadSymbols();
             }
 
-            var custom = HierarchyPreferences.instance.paletteIcons;
+            var custom = HierarchyDecoratorData.instance.paletteIcons;
             for (int i = 0; i < custom.Count; i++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(custom[i]);
@@ -578,7 +578,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 Rect tile = PaletteTile(i, iconTilesY + IconGroups.Length * TileStep);
                 if (Event.current.type == EventType.ContextClick && tile.Contains(Event.current.mousePosition))
                 {
-                    var prefs = HierarchyPreferences.instance;
+                    var prefs = HierarchyDecoratorData.instance;
                     Undo.RecordObject(prefs, SettingsLocalization.Text("Remove from Palette"));
                     custom.RemoveAt(i);
                     prefs.Persist();
@@ -615,7 +615,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        internal static bool IsPaletteColor(HierarchyPreferences settings, Color color)
+        internal static bool IsPaletteColor(HierarchyDecoratorData settings, Color color)
         {
             return Array.IndexOf(RowColors, color) >= 0 || settings.PaletteColors.Contains(color);
         }
@@ -662,7 +662,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return pointerInPalette && tile.Contains(pointerPosition + paletteScroll);
         }
 
-        private void HandleRemoveColorInput(Rect tile, HierarchyPreferences settings, Color color)
+        private void HandleRemoveColorInput(Rect tile, HierarchyDecoratorData settings, Color color)
         {
             Event evt = Event.current;
             if (evt.type != EventType.MouseDown || evt.button != 1 || !tile.Contains(evt.mousePosition))
@@ -682,7 +682,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Repaint();
         }
 
-        private void ConfirmRemoveColor(HierarchyPreferences settings, Color color)
+        private void ConfirmRemoveColor(HierarchyDecoratorData settings, Color color)
         {
             if (this == null)
             {
@@ -705,7 +705,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        private static void RemovePaletteColor(HierarchyPreferences settings, Color color)
+        private static void RemovePaletteColor(HierarchyDecoratorData settings, Color color)
         {
             int index = settings.PaletteColors.IndexOf(color);
             if (index < 0)
@@ -994,7 +994,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 if (selection is Texture2D texture && IsEditable(target) && IsProjectTexture(texture))
                 {
-                    var prefs = HierarchyPreferences.instance;
+                    var prefs = HierarchyDecoratorData.instance;
                     string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
                     if (!prefs.paletteIcons.Contains(guid))
                     {
@@ -1046,7 +1046,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private static void ApplyColor(GameObject target, Color? color, bool colorRegion)
         {
-            HierarchyPreferences settings = HierarchyPreferences.instance;
+            HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
             if (color.HasValue && !IsPaletteColor(settings, color.Value))
             {
                 return;
