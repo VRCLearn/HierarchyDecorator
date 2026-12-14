@@ -123,12 +123,14 @@ namespace HierarchyDecoratorCI
             ((IList)Field(personal, "pins")).Clear();
             ((IList)Field(personal, "PaletteColors")).Clear();
             Check((bool)Field(options, "lines") && (bool)Field(options, "navigation") && !(bool)Field(options, "shortcuts"), "Defaults");
+            Check((bool)Field(options, "dashedAncestors"),
+                "Direct branches are solid and ancestor lines are dashed by default");
             Check((bool)Field(options, "swipe") && (bool)Field(options, "selectionOnly") &&
                 (bool)Field(options, "sameState") && (bool)Field(options, "childLayers"), "Activation and direct-child defaults");
             Check(!(bool)Field(options, "layers") && !(bool)Field(options, "tags") &&
                 !(bool)Field(options, "alternate"), "Quiet default layout");
-            Check(!(bool)Field(options, "stackComponents") && (bool)Field(options, "showTransform") &&
-                (int)Field(options, "iconLimit") == 0, "Individual icons are visible by default");
+            Check(!(bool)Field(options, "mergeSameComponents") && (bool)Field(options, "hideTransform") &&
+                (int)Field(options, "iconLimit") == 0, "Individual icons are visible except Transform by default");
             var theme = Field(options, "theme");
             string Title(string value) => (string)Field(Call(theme,"Resolve",value),"text");
             var headings = (IList)Field(theme,"headings");
@@ -174,10 +176,6 @@ namespace HierarchyDecoratorCI
             Call(colors, "SetColor", rig, (Color)new Color32(103,151,233,255), true);
             Call(colors, "SetColor", wardrobe, (Color)new Color32(130,181,107,255), true);
             Call(colors, "SetColor", fx, (Color)new Color32(173,125,232,255), false);
-            Type kind = HD("RowKind");
-            Call(colors, "SetKind", wardrobe, Enum.Parse(kind,"Folder"));
-            Call(colors, "SetKind", stage, Enum.Parse(kind,"Divider"));
-            Check(Call(colors, "Kind", wardrobe).ToString() == "Folder" && Call(colors, "Kind", stage).ToString() == "Divider", "Visual group styles");
             var pins = (IList)Field(personal, "pins");
             Check((bool)Call(personal, "InsertBookmarks", new[] { rig, head, wardrobe, rig, null }, 0) && pins.Count == 3, "Multiple bookmarks and deduplication");
             Check(!(bool)Call(personal, "InsertBookmarks", new[] { head }, 0), "Duplicate rejected");
@@ -194,7 +192,9 @@ namespace HierarchyDecoratorCI
             Check(!(bool)Call(HD("ObjectPin"),"Accepts",AssetDatabase.LoadAssetAtPath<GameObject>("Assets/NoObject.prefab")), "Invalid pin rejected");
             var actions = HD("HierarchyActions");
             var strip = HD("ComponentStrip");
-            Check((int)Call(strip, "Collect", spine, options) == 3, "Default shows Transform and both colliders");
+            Check((int)Call(strip, "Collect", spine, options) == 2, "Default hides Transform and shows both colliders");
+            Set(options, "hideTransform", false);
+            Check((int)Call(strip, "Collect", spine, options) == 3, "Clearing Hide Transform restores the Transform icon");
             var hiddenShape = spine.GetComponent<BoxCollider>();
             hiddenShape.hideFlags = HideFlags.HideInInspector;
             Check((int)Call(strip, "Collect", spine, options) == 3, "Show All also includes Inspector-hidden components");
@@ -211,12 +211,12 @@ namespace HierarchyDecoratorCI
             Check((int)Call(strip,"Collect",spine,options) == 2, "Type inclusion applies to every instance");
             Set(policy, "unity", true);
             Call(policy, "Set", colliderId, null);
-            Set(options, "showTransform", false);
-            Set(options, "stackComponents", true);
-            Check((int)Call(strip, "Collect", spine, options) == 1, "Stack components of the same type");
-            Set(options, "stackComponents", false);
+            Set(options, "hideTransform", true);
+            Set(options, "mergeSameComponents", true);
+            Check((int)Call(strip, "Collect", spine, options) == 1, "Merge components of the same type");
+            Set(options, "mergeSameComponents", false);
             Check((int)Call(strip, "Collect", spine, options) == 2, "Show component instances separately");
-            Set(options, "stackComponents", true);
+            Set(options, "mergeSameComponents", true);
             Check(!(bool)Call(strip, "Switch", spine.transform, false), "No toggle on Transform");
             var sample = Node("Native inspector eligibility", null,
                 typeof(EmptyToggleProbe), typeof(ActiveToggleProbe), typeof(ShadowedEnabledToggleProbe));
@@ -234,13 +234,15 @@ namespace HierarchyDecoratorCI
             Call(policy,"Set",included,null);
             Set(policy,"scripts",true);
             Call(policy,"Invalidate");
-            Set(policy,"byIcon",false);
             Check((int)Call(strip,"Collect",sample,options) == 3 && (int)Call(strip,"Visible",4,1) == 1 &&
                 (int)Call(strip,"Visible",4,0) == 3 && (int)Call(strip,"Visible",2,0) == 1, "Icon limits and overflow reservation");
-            Set(policy,"byIcon",true);
-            int textures = sample.GetComponents<MonoBehaviour>().Select(c => Call(strip,"Icon",c)).Distinct().Count();
-            Check((int)Call(strip,"Collect",sample,options) == textures &&
-                ((string)Call(strip,"Describe",0,textures)).Split('\n').Length == 3, "Stack by artwork with complete tooltip");
+            var artwork = (IDictionary)strip.GetField("Artwork", Any).GetValue(null);
+            foreach (var behaviour in sample.GetComponents<MonoBehaviour>())
+                artwork[behaviour.GetType()] = EditorGUIUtility.whiteTexture;
+            Check((int)Call(strip,"Collect",sample,options) == 3 &&
+                ((string)Call(strip,"Describe",0,3)).Split('\n').Length == 3,
+                "Different component types sharing one icon stay separate");
+            Call(strip, "Refresh");
             foreach (var behaviour in sample.GetComponents<MonoBehaviour>())
             {
                 bool eligible = EditorUtility.GetObjectEnabled(behaviour) >= 0;
@@ -328,19 +330,36 @@ namespace HierarchyDecoratorCI
             Check(bar != null && bar.resolvedStyle.display == DisplayStyle.Flex && bar.worldBound.width > 230, "Object toolbar attached");
             Check(bar.panel.Pick(bar.worldBound.center) == bar, "Toolbar accepts pointer events");
             Check(Rows.ContainsKey(spine.GetInstanceID()),"Nested row visible");
-            Capture("hierarchy",window);
+            var filledRows = Capture("hierarchy",window);
+            float scale = EditorGUIUtility.pixelsPerPoint;
+            int stride = Mathf.RoundToInt(window.position.width * scale);
+            foreach (var colored in new[] {rig, spine, head, wardrobe, fx})
+            {
+                Rect line = Rows[colored.GetInstanceID()];
+                // Sample the background above the glyphs and in the empty tail.
+                int start = filledRows.Length - (Mathf.FloorToInt((line.y + 1) * scale) + 1) * stride;
+                Color32 SampleFill(int offset) => filledRows[start + Mathf.FloorToInt((line.x + offset) * scale)];
+                Check(SampleFill(180).r != SampleFill(180).b && SampleFill(22).Equals(SampleFill(180)) &&
+                    SampleFill(78).Equals(SampleFill(180)),
+                    "Uniform fill behind the name and across the row for " + colored.name);
+            }
+            Set(options, "dashedAncestors", false);
+            window.Repaint();
+            yield return 0.35f;
+            Capture("solid-guides",window);
+            Set(options, "dashedAncestors", true);
             Set(options, "alternate", true);
             Set(options, "tags", true);
             Set(options, "layers", true);
             Set(options, "layout", Enum.Parse(HD("DetailLayout"), "TagTop"));
-            Set(options, "showTransform", true);
+            Set(options, "hideTransform", false);
             window.Repaint();
             yield return 0.35f;
             Capture("details",window);
             Set(options, "alternate", false);
             Set(options, "tags", false);
             Set(options, "layers", false);
-            Set(options, "showTransform", false);
+            Set(options, "hideTransform", true);
             window.Repaint();
             yield return 0.25f;
             foreach (float pause in IconChecks(stage.transform.GetChild(0).gameObject))
@@ -385,6 +404,12 @@ namespace HierarchyDecoratorCI
             window.Focus();
             yield return 0.4f;
             var r = Rows[hand.GetInstanceID()];
+            Check(!(bool)Field(options, "activeOnHover"), "Active toggles are always visible by default");
+            Set(options, "activeOnHover", true);
+            bool Hover(float x, float y) => (bool)Call(HD("HierarchyCanvas"), "HoveringActivationRow", r, new Vector2(x, y));
+            Check(Hover(40, r.center.y) && Hover(r.x + 10, r.center.y) && Hover(8, r.center.y) &&
+                !Hover(40, r.yMax) && !Hover(40, r.yMin - 1) && !Hover(r.xMax, r.center.y),
+                "Activation hover includes checkbox and indentation, excludes adjacent rows");
             Click(new Vector2(40, r.center.y));
             yield return 0.3f;
             Check(!hand.activeSelf && Selection.activeGameObject == head, "Native activation click preserves selection");
@@ -426,6 +451,7 @@ namespace HierarchyDecoratorCI
             Set(options, "dot", false);
             Click(new Vector2(40, Rows[hand.GetInstanceID()].center.y));
             Check(!hand.activeSelf && Selection.activeGameObject == head, "Click works with swipe disabled");
+            Set(options, "activeOnHover", false);
             hand.SetActive(true);
             r = Rows[spine.GetInstanceID()];
             Click(new Vector2(r.xMax - 10, r.center.y));
@@ -550,7 +576,9 @@ namespace HierarchyDecoratorCI
             scene=EditorSceneManager.OpenScene("Assets/Avatar.unity");
             var resolved=Call(pins[0],"Resolve") as GameObject;
             Check(resolved!=null && resolved.name=="Armature","Object bookmark reopens after scene reload");
-            Check(Call(colors,"Kind",Call(pins[2],"Resolve")).ToString()=="Folder","Row style survives reopen");
+            lookup[0] = Call(pins[2], "Resolve");
+            Check((bool)Call(colors, "TryGetColor", lookup) && (bool)lookup[2] &&
+                (Color)lookup[1] == (Color)new Color32(130,181,107,255), "Row color and region survive reopen");
             Check(!scene.isDirty,"Personalizations leave fixture clean");
         }
 

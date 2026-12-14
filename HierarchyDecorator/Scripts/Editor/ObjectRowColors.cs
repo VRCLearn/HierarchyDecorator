@@ -19,7 +19,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             public bool colored;
             public Color tint;
             public bool subtree;
-            public RowKind kind;
         }
 
         [SerializeField] private List<Mark> marks = new List<Mark>();
@@ -148,8 +147,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return mark != null && mark.colored;
         }
 
-        internal RowKind Kind(GameObject obj) => Find(obj)?.kind ?? RowKind.Object;
-
         private Mark Edit(GameObject obj)
         {
             var mark = Find(obj);
@@ -163,14 +160,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private void Compact()
         {
-            marks.RemoveAll(m => !m.colored && m.kind == RowKind.Object);
+            marks.RemoveAll(m => !m.colored);
             index = null;
-        }
-
-        internal void SetKind(GameObject obj, RowKind kind)
-        {
-            Edit(obj).kind = kind;
-            Compact();
         }
 
         internal void SetColor(GameObject obj, Color? color, bool subtree)

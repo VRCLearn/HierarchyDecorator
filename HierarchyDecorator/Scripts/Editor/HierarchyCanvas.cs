@@ -24,8 +24,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly PropertyInfo Tab = typeof(EditorWindow).Assembly.GetType("UnityEditor.HostView")
             ?.GetProperty("actualView", HierarchyToolbar.Flags);
         private static Texture2D treeLinePattern;
-        private const float TextTintStrength = 0.27f;
-        private static Texture2D foregroundTint;
 
         static HierarchyCanvas()
         {
@@ -40,8 +38,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 if (treeLinePattern != null)
                     UnityEngine.Object.DestroyImmediate(treeLinePattern);
-                if (foregroundTint != null)
-                    UnityEngine.Object.DestroyImmediate(foregroundTint);
             };
             SettingsLocalization.LanguageChanged += EditorApplication.RepaintHierarchyWindow;
             EditorApplication.projectChanged += ComponentStrip.Refresh;
@@ -101,12 +97,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             bool flat = HierarchyToolbar.InSearch(window);
             float right = row.xMax - 2;
             var preview = s.decorations ? GameObjectIconWindow.GetRowPreview(obj) : default;
-            bool folder = s.decorations && HierarchyDecoratorData.instance.RowColors.Kind(obj) == RowKind.Folder;
             Texture customIcon = preview.HasIcon ? preview.Icon
                 : s.decorations || title.ReplacesLabel ? EditorGUIUtility.GetIconForObject(obj) : null;
-            if (customIcon == null && folder)
-                customIcon = EditorGUIUtility.IconContent("Folder Icon").image;
-
             var bounds = row;
             bounds.xMax = right;
             Label.text = title.ReplacesLabel ? title.text : name;
@@ -135,7 +127,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     Guides(row, obj.transform, s);
             }
 
-            if (s.active && row.x >= 48 && PrefabStageUtility.GetCurrentPrefabStage() == null)
+            if (s.active && row.x >= 48 &&
+                (!s.activeOnHover || e.type != EventType.Repaint ||
+                    (HoveringActivationRow(row, e.mousePosition) && EditorWindow.mouseOverWindow == window)) &&
+                PrefabStageUtility.GetCurrentPrefabStage() == null)
             {
                 HierarchyActions.Activation(window, obj, new Rect(32, row.center.y - 8, 16, 16), s);
                 if (e.type == EventType.Used)
@@ -149,6 +144,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
             if (s.decorations && e.type != EventType.Used)
                 GameObjectIconWindow.HandleRowInput(row, obj);
+        }
+
+        private static bool HoveringActivationRow(Rect row, Vector2 mouse)
+        {
+            // Unity's row starts after the indentation and the activation control.
+            row.xMin = 0;
+            return row.Contains(mouse);
         }
 
         private static Color CanvasColor => EditorGUIUtility.isProSkin
@@ -208,19 +210,24 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 // Keep the native icon (including prefab overlays) and replace only the name.
                 area.xMin += 16;
                 EditorGUI.DrawRect(area, paper);
-                var previous = GUI.contentColor;
-                var ink = Color.white;
-                if (PrefabUtility.IsPartOfPrefabInstance(obj))
-                    ink = PrefabUtility.IsPrefabAssetMissing(obj) ? new Color(1f, 0.42f, 0.42f)
-                        : EditorGUIUtility.isProSkin ? new Color(0.55f, 0.81f, 1f) : new Color(0.15f, 0.48f, 0.88f);
-                if (!obj.activeInHierarchy)
-                    ink.a *= 0.48f;
-                GUI.contentColor = ink;
-                EditorStyles.label.Draw(area, Label, false, false, false, false);
-                GUI.contentColor = previous;
+                DrawName(area, obj);
             }
             if (area.Contains(Event.current.mousePosition) && !selected)
                 EditorGUI.DrawRect(area, new Color(0.5f, 0.5f, 0.5f, 0.16f));
+        }
+
+        private static void DrawName(Rect area, GameObject obj)
+        {
+            var previous = GUI.contentColor;
+            var ink = Color.white;
+            if (PrefabUtility.IsPartOfPrefabInstance(obj))
+                ink = PrefabUtility.IsPrefabAssetMissing(obj) ? new Color(1f, 0.42f, 0.42f)
+                    : EditorGUIUtility.isProSkin ? new Color(0.55f, 0.81f, 1f) : new Color(0.15f, 0.48f, 0.88f);
+            if (!obj.activeInHierarchy)
+                ink.a *= 0.48f;
+            GUI.contentColor = ink;
+            EditorStyles.label.Draw(area, Label, false, false, false, false);
+            GUI.contentColor = previous;
         }
 
         private static void SceneRow(RowId id, Rect row, HierarchyOptions options)
@@ -279,9 +286,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             ObjectRowColors data = HierarchyDecoratorData.instance.RowColors;
             var s = prefs.options;
-            RowKind kind = s.decorations ? data.Kind(obj) : RowKind.Object;
-            if (kind == RowKind.Object && title.rule?.divider == true)
-                kind = RowKind.Divider;
             Color? tint = s.decorations ? ColorFor(obj, data, out _) : null;
             bool inherited = false;
             if (s.decorations && !flat && (data.HasMarks || GameObjectIconWindow.HasRegionPreview))
@@ -308,13 +312,19 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 }
             }
 
-            if (kind == RowKind.Divider && !tint.HasValue)
-                tint = title.rule?.divider == true ? title.rule.Background : s.theme.dividerColor;
+            if (title.rule?.divider == true && !tint.HasValue)
+                tint = title.rule.Background;
             bool replaceIcon = !title.ReplacesLabel && icon != null;
-            if (replaceIcon)
+            bool replaceName = !title.ReplacesLabel && tint.HasValue && row.width > 16;
+            var nameArea = row;
+            nameArea.xMin += 16;
+            nameArea.xMax = Mathf.Min(row.xMax, textEnd);
+            if (replaceIcon || replaceName)
             {
-                // Clear the cube under transparent artwork before applying the row tint.
-                var slot = new Rect(row.x, row.y, 16, row.height);
+                // Clear only the native foreground we redraw, keeping prefab badges and selection.
+                var slot = row;
+                if (!replaceIcon) slot.xMin = nameArea.xMin;
+                slot.xMax = replaceName ? nameArea.xMax : row.x + 16;
                 bool selected = HierarchyToolbar.Highlighted(window, obj);
                 EditorGUI.DrawRect(slot, s.alternate && !selected ? Opaque(s.theme.Stripe(row)) : CanvasColor);
                 if (selected)
@@ -325,17 +335,18 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (tint.HasValue)
             {
                 Color bg = tint.Value;
-                // Preserve the native prefab name, overrides, selection and rename overlay.
                 bg.a = inherited ? (EditorGUIUtility.isProSkin ? 0.24f : 0.16f)
                     : (EditorGUIUtility.isProSkin ? 0.56f : 0.40f);
-                TintRow(row, bg, textEnd);
-                if (kind == RowKind.Divider)
+                EditorGUI.DrawRect(row, bg);
+                if (title.rule?.divider == true)
                 {
                     Color rule = tint.Value;
                     rule.a = 0.85f;
                     EditorGUI.DrawRect(new Rect(row.x, row.y, row.width, 1), rule);
                 }
             }
+            if (replaceName)
+                DrawName(nameArea, obj);
             if (replaceIcon)
             {
                 var original = GUI.color;
@@ -344,45 +355,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 ObjectIcon(row, obj, icon);
                 GUI.color = original;
             }
-        }
-
-        // Unity has already drawn the text and prefab state when this callback runs.
-        // Keep the gutter and empty part of the row saturated, with a soft dip under
-        // the foreground so the text and prefab badges remain readable.
-        private static void TintRow(Rect row, Color tint, float textEnd)
-        {
-            if (foregroundTint == null)
-            {
-                const int size = 64;
-                foregroundTint = new Texture2D(size, 1, TextureFormat.RGBA32, false)
-                {
-                    hideFlags = HideFlags.HideAndDontSave,
-                    wrapMode = TextureWrapMode.Clamp
-                };
-                for (int i = 0; i < size; i++)
-                {
-                    float alpha = Mathf.SmoothStep(TextTintStrength, 1, i / (size - 1f));
-                    foregroundTint.SetPixel(i, 0, new Color(1, 1, 1, alpha));
-                }
-                foregroundTint.Apply(false, true);
-            }
-            float start = row.x + row.height;
-            float end = Mathf.Max(textEnd, start);
-            float fade = Mathf.Min(72, Mathf.Max(0, row.xMax - end));
-            Color previous = GUI.color;
-            GUI.color *= tint;
-            GUI.DrawTextureWithTexCoords(new Rect(row.x, row.y, row.height, row.height),
-                foregroundTint, new Rect(1, 0, -1, 1));
-            GUI.color = previous;
-            Color underText = tint;
-            underText.a *= TextTintStrength;
-            if (row.xMax > start)
-                EditorGUI.DrawRect(new Rect(start, row.y, Mathf.Min(row.xMax, end) - start, row.height), underText);
-            if (fade > 0)
-                GUI.DrawTexture(new Rect(end, row.y, fade, row.height), foregroundTint,
-                    ScaleMode.StretchToFill, true, 0, tint, 0, 0);
-            if (row.xMax > end + fade)
-                EditorGUI.DrawRect(new Rect(end + fade, row.y, row.xMax - end - fade, row.height), tint);
         }
 
         private static bool Sibling(Transform node, int step)
@@ -417,15 +389,15 @@ namespace VRCLearn.HierarchyDecorator.Editor
             try
             {
                 float y = Sibling(node, -1) ? row.y : row.y - Mathf.Max(0, row.height / 2 - 4);
-                DrawTreeSegment(column, y, continues ? row.yMax : row.center.y, false, s.direct, pixel);
+                DrawTreeSegment(column, y, continues ? row.yMax : row.center.y, false, pixel);
                 if (s.horizontal)
                     DrawTreeSegment(row.center.y, column + (continues ? pixel : 0),
-                        HasChildren(node) ? arrow - 6 : row.x - 3, true, s.direct, pixel);
+                        HasChildren(node) ? arrow - 6 : row.x - 3, true, pixel);
                 for (Transform branch = node.parent; branch.parent != null; branch = branch.parent)
                 {
                     column -= Indent;
                     if (Sibling(branch, 1))
-                        DrawTreeSegment(column, row.y, row.yMax, false, s.ancestors, pixel);
+                        DrawTreeSegment(column, row.y, row.yMax, false, pixel, s.dashedAncestors);
                 }
             }
             finally
@@ -434,7 +406,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        private static void DrawTreeSegment(float axis, float start, float end, bool horizontal, TreeLineStyle style, float pixel)
+        private static void DrawTreeSegment(float axis, float start, float end, bool horizontal, float pixel, bool dashed = false)
         {
             axis = Mathf.Round(axis / pixel) * pixel;
             start = Mathf.Round(start / pixel) * pixel;
@@ -442,13 +414,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (length <= 0f)
                 return;
             Rect rect = horizontal ? new Rect(start, axis, length, pixel) : new Rect(axis, start, pixel, length);
-            if (style == TreeLineStyle.Solid)
+            if (!dashed)
             {
                 GUI.DrawTexture(rect, EditorGUIUtility.whiteTexture);
                 return;
             }
 
-            // Repeat one opaque texel and one gap in either direction in a single draw.
+            // Repeat one opaque texel and one gap along the ancestor column in a single draw.
             if (treeLinePattern == null)
             {
                 treeLinePattern = new Texture2D(2, 2, TextureFormat.RGBA32, false)
@@ -463,8 +435,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 treeLinePattern.SetPixel(1, 0, Color.clear);
                 treeLinePattern.Apply(false, true);
             }
-            float repeats = length / (style == TreeLineStyle.Dotted ? 2f : 4f);
-            Rect uv = horizontal ? new Rect(0f, 0.5f, repeats, 0.5f) : new Rect(0f, 1f - repeats, 0.5f, repeats);
+            float repeats = length / 4f;
+            Rect uv = new Rect(0f, 1f - repeats, 0.5f, repeats);
             GUI.DrawTextureWithTexCoords(rect, treeLinePattern, uv);
         }
     }

@@ -62,7 +62,7 @@ namespace HierarchyDecoratorCI
                 Type preferences = EditorType("HierarchyPreferences");
                 object prefs = preferences.GetProperty("instance", Flags).GetValue(null);
                 var options = preferences.GetField("options", Flags).GetValue(prefs);
-                options.GetType().GetField("showTransform",Flags).SetValue(options,false);
+                options.GetType().GetField("hideTransform",Flags).SetValue(options,true);
                 var strip = EditorType("ComponentStrip");
                 bool world = File.Exists("ProjectSettings/WorldIconProbe.enabled");
                 IEnumerable<string> types = Samples;

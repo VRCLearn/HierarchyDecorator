@@ -154,7 +154,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         public bool showTags = true;
         public bool showLayers = true;
         public bool showIcons = true;
-        public Color dividerColor = new Color32(86, 125, 168, 255);
         public bool sceneHighlight = true;
         public Color sceneColor = new Color32(41, 41, 41, 50);
         public int sceneThickness = 16;

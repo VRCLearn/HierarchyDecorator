@@ -109,6 +109,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Panel.Toggle("Active Toggles", ref o.active);
             using (new EditorGUI.DisabledScope(!o.active))
             {
+                Panel.Toggle("Show Only on Hover", ref o.activeOnHover);
                 Panel.Toggle("Use Dots", ref o.dot);
                 Panel.Toggle("Swipe to Toggle", ref o.swipe);
                 using (new EditorGUI.DisabledScope(!o.swipe))
@@ -139,7 +140,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 o.layout = (DetailLayout)EditorGUI.Popup(Panel.Input("Layout"), (int)o.layout,
                     EnumLabels(new[] { "Tag Left", "Layer Left", "Tag Above", "Layer Above" }));
             Panel.Section("Hierarchy");
-            Panel.Guides(ref o.lines, ref o.lineColor, ref o.direct, ref o.ancestors, ref o.horizontal);
+            Panel.Guides(ref o.lines, ref o.lineColor, ref o.dashedAncestors, ref o.horizontal);
             Panel.Section("Shortcuts");
             Panel.Toggle("Hover Shortcuts", ref o.shortcuts);
             Panel.Tip("A active · F focus · D default parent · Shift+D clear · E expand · Shift+E isolate · Ctrl/Cmd+Shift+E collapse all");
@@ -166,10 +167,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Panel.Section("Object Decorations");
             Panel.Toggle("Colors and Icons", ref o.decorations);
             if (o.decorations)
-            {
-                Panel.Tip("Alt-click a row for styles. Hold Alt when choosing a color to include children.");
-                theme.dividerColor = EditorGUI.ColorField(Panel.Input("Divider Color"), theme.dividerColor);
-            }
+                Panel.Tip("Alt-click a row for colors and icons. Hold Alt when choosing a color to include children.");
             Panel.Toggle("Minimal Mode", ref o.minimal);
             Panel.Tip("Minimal mode shows details on hovered or selected rows.");
             Panel.Section("Background");
@@ -215,11 +213,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             using (new EditorGUI.DisabledScope(!o.components))
             {
                 Panel.Toggle("Click to Toggle", ref o.componentSwitch);
-                Panel.Toggle("Show Transform", ref o.showTransform);
-                Panel.Toggle("Stack Duplicate Icons", ref o.stackComponents);
-                if (o.stackComponents)
-                    o.visibility.byIcon = EditorGUI.Popup(Panel.Input("Stack By"), o.visibility.byIcon ? 0 : 1,
-                        EnumLabels(new[] { "Icon", "Type" })) == 0;
+                Panel.Toggle("Hide Transform", ref o.hideTransform);
+                Panel.Toggle("Merge Same Components", ref o.mergeSameComponents);
                 Panel.Toggle("Missing Script Warning", ref o.missingScripts);
                 o.iconLimit = Mathf.Max(0, EditorGUI.IntField(Panel.Input("Icon Limit"), o.iconLimit));
                 Panel.Tip("Zero means unlimited. Alt-click to inspect, right-click for the component menu, Shift-right-click to hide a type.");

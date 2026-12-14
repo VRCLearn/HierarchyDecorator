@@ -93,16 +93,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        internal void Guides(ref bool enabled, ref Color color, ref TreeLineStyle branch,
-            ref TreeLineStyle ancestor, ref bool horizontal)
+        internal void Guides(ref bool enabled, ref Color color, ref bool dashedAncestors, ref bool horizontal)
         {
             Toggle("Hierarchy Lines", ref enabled);
             using (new EditorGUI.DisabledScope(!enabled))
             {
-                var options = SettingsLocalization.EnumLabels(new[] { "Solid", "Dashed", "Dotted" });
                 color = EditorGUI.ColorField(Input("Line Color"), color);
-                branch = (TreeLineStyle)EditorGUI.Popup(Input("Direct Branches"), (int)branch, options);
-                ancestor = (TreeLineStyle)EditorGUI.Popup(Input("Ancestor Lines"), (int)ancestor, options);
+                Toggle("Dashed Ancestor Lines", ref dashedAncestors);
                 Toggle("Horizontal Lines", ref horizontal);
             }
         }

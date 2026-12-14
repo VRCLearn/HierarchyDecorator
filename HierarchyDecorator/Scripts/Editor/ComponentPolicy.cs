@@ -31,7 +31,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
     {
         public bool unity = true;
         public bool scripts = true;
-        public bool byIcon = true;
         public List<string> allowed = new List<string>();
         public List<string> blocked = new List<string>();
         public List<ScriptSet> groups = new List<ScriptSet>();

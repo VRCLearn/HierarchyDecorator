@@ -98,14 +98,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     continue;
                 }
                 Type type = component.GetType();
-                if ((!options.showTransform && component is Transform) || !options.visibility.Allows(type))
+                if ((options.hideTransform && component is Transform) || !options.visibility.Allows(type))
                     continue;
-                Texture texture = Icon(component);
                 int slot = count;
-                if (options.stackComponents && texture != null)
+                if (options.mergeSameComponents)
                 {
                     for (int i = 0; i < count; i++)
-                        if (options.visibility.byIcon ? Slots[i].image == texture : Slots[i].type == type)
+                        if (Slots[i].type == type)
                         {
                             slot = i;
                             break;
@@ -119,7 +118,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     fresh.items.Clear();
                     fresh.type = type;
                     fresh.first = null;
-                    fresh.image = texture;
+                    fresh.image = Icon(component);
                     fresh.hint.tooltip = NameOf(component);
                 }
                 Group group = Slots[slot];

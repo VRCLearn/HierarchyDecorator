@@ -18,7 +18,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private const int PaletteColumns = 9;
         private const float PaletteWidth = 264f;
         private const float ContentWidth = 248f;
-        private const float MinPaletteHeight = 259f;
         private const float MaxPaletteHeight = 340f;
         private const float Left = 14f;
         private const float TileSize = 24f;
@@ -77,7 +76,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             public float iconHeaderY;
             public float hintY;
-            public float Height => hintY + 47f;
+            public float Height => hintY + 20f;
 
             public PaletteLayout(int colorCount)
             {
@@ -203,7 +202,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
             var layout = new PaletteLayout(settings.PaletteColors.Count);
-            return new Vector2(PaletteWidth, Mathf.Clamp(layout.Height, MinPaletteHeight, MaxPaletteHeight));
+            return new Vector2(PaletteWidth, Mathf.Min(layout.Height, MaxPaletteHeight));
         }
 
         private static int RowCount(int count)
@@ -350,16 +349,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 EditorGUI.LabelField(new Rect(Left, 5f, 219f, 18f),
                     new GUIContent(targetObject.name, targetObject.name), EditorStyles.boldLabel);
 
-                var kind = settings.RowColors.Kind(targetObject);
-                var chosen = (RowKind)GUI.Toolbar(new Rect(Left, layout.hintY + 18, 232, 21), (int)kind,
-                    SettingsLocalization.EnumLabels(new[] { "Object", "Folder", "Divider" }));
-                if (chosen != kind)
-                {
-                    Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Row Style"));
-                    settings.RowColors.SetKind(targetObject, chosen);
-                    settings.Persist();
-                    RequestClose();
-                }
                 DrawColors(settings, selectedColor, savedRegion, evt.alt, ref hovered);
                 DrawIcons(icon, layout, ref hovered);
                 hovered.ColorRegion = hovered.Color.HasValue && pointerUsesAlt;

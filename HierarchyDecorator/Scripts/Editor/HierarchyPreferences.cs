@@ -6,8 +6,6 @@ using UnityEngine;
 
 namespace VRCLearn.HierarchyDecorator.Editor
 {
-    internal enum TreeLineStyle { Solid, Dash, Dotted }
-    internal enum RowKind { Object, Folder, Divider }
     internal enum SwipeDepth { All, Same, Deeper, Shallower }
 
     [Serializable]
@@ -19,12 +17,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
         public bool decorations = true;
         public bool components = true;
         public bool componentSwitch = true;
-        public bool showTransform = true;
+        public bool hideTransform = true;
         public ComponentPolicy visibility = new ComponentPolicy();
-        public bool stackComponents;
+        public bool mergeSameComponents;
         public bool missingScripts = true;
         public int iconLimit;
         public bool active = true;
+        public bool activeOnHover;
         public bool dot;
         public bool swipe = true;
         public bool sameState = true;
@@ -44,8 +43,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         public bool alternate;
         public bool lines = true;
         public Color lineColor = Color.grey;
-        public TreeLineStyle direct;
-        public TreeLineStyle ancestors = TreeLineStyle.Dash;
+        public bool dashedAncestors = true;
         public bool horizontal = true;
         public bool headers = true;
         public HierarchyTheme theme = new HierarchyTheme();
