@@ -7,7 +7,7 @@ Find an object, check a component, or switch scenes without leaving the Unity Hi
 Use Unity **2022.3 or newer**. Install one copy per project.
 
 - For the latest published version, add the [VPM repository](https://vrclearn.github.io/HierarchyDecorator/) to VCC or ALCOMD, or import the UnityPackage from [Releases](https://github.com/VRCLearn/HierarchyDecorator/releases).
-- For the development version described here, use **Package Manager → Add package from git URL** with `https://github.com/VRCLearn/HierarchyDecorator.git#main`.
+- For version 2.0.0, use **Package Manager → Add package from git URL** with `https://github.com/VRCLearn/HierarchyDecorator.git#2.0.0`.
 
 ## Preferences
 

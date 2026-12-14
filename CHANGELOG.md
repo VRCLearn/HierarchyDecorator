@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## [2.0.0] - 2026-12-15
 
+- **Upgrading from 1.x:** Use Unity 2022.3 or newer. Configure preferences again after upgrading. The editor leaves your previous settings file untouched.
+- Show active toggles only on hover, hide Transform by default and choose solid or dashed ancestor guides. Row colors now extend behind labels.
 - Share custom colors, the last picker color and project icons between HierarchyDecorator and ProjectDecorator. Removing a palette entry keeps existing decorations.
-
-- Add a shared UnityDecorator home page in Preferences for language selection, installed versions, settings shortcuts and the VRCLearn GitHub link.
+- Add a shared UnityDecorator home page in Preferences for language selection, installed versions, per-package update checks, settings shortcuts and the VRCLearn GitHub link.
 - Rebuild the Hierarchy extension around the Unity Editor APIs with object bookmarks, a native search handoff, personal row colors and icons, hover shortcuts, compact component controls and a transferable palette.
 - Use the UnityDecorator preferences layout with separate navigation, appearance and component controls.
 - Store display settings separately from bookmarks, row decorations and palettes under `UserSettings/UnityDecorator/`. Share the language preference with other UnityDecorator tools. Requires Unity 2022.3 or newer.
