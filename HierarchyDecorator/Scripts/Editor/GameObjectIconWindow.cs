@@ -81,7 +81,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             public PaletteLayout(int colorCount)
             {
                 iconHeaderY = ColorTilesY + RowCount(1 + RowColors.Length + colorCount) * TileStep;
-                int extraRows = Mathf.CeilToInt(HierarchyDecoratorData.instance.paletteIcons.Count / (float)PaletteColumns);
+                int extraRows = Mathf.CeilToInt(SharedPalette.Icons.Count / (float)PaletteColumns);
                 hintY = iconHeaderY + 20f + (IconGroups.Length + extraRows) * TileStep;
             }
         }
@@ -200,8 +200,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private static Vector2 GetPaletteSize()
         {
-            HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
-            var layout = new PaletteLayout(settings.PaletteColors.Count);
+            var layout = new PaletteLayout(SharedPalette.Colors.Count);
             return new Vector2(PaletteWidth, Mathf.Min(layout.Height, MaxPaletteHeight));
         }
 
@@ -336,10 +335,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
             HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
             Texture2D icon = EditorGUIUtility.GetIconForObject(targetObject);
-            Color? selectedColor = settings.RowColors.TryGetColor(targetObject, out Color color, out bool savedRegion) &&
-                IsPaletteColor(settings, color)
+            Color? selectedColor = settings.RowColors.TryGetColor(targetObject, out Color color, out bool savedRegion)
                 ? color : (Color?)null;
-            var layout = new PaletteLayout(settings.PaletteColors.Count);
+            var layout = new PaletteLayout(SharedPalette.Colors.Count);
             RowPreview hovered = default;
 
             paletteScroll = GUI.BeginScrollView(new Rect(0f, 0f, position.width, position.height), paletteScroll,
@@ -349,7 +347,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 EditorGUI.LabelField(new Rect(Left, 5f, 219f, 18f),
                     new GUIContent(targetObject.name, targetObject.name), EditorStyles.boldLabel);
 
-                DrawColors(settings, selectedColor, savedRegion, evt.alt, ref hovered);
+                DrawColors(selectedColor, savedRegion, evt.alt, ref hovered);
                 DrawIcons(icon, layout, ref hovered);
                 hovered.ColorRegion = hovered.Color.HasValue && pointerUsesAlt;
                 EditorGUI.LabelField(new Rect(Left, layout.hintY, 232f, 15f),
@@ -373,14 +371,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        private void DrawColors(HierarchyDecoratorData settings, Color? selectedColor, bool savedRegion, bool colorRegion,
+        private void DrawColors(Color? selectedColor, bool savedRegion, bool colorRegion,
             ref RowPreview hovered)
         {
             EditorGUI.LabelField(new Rect(Left, 24f, 176f, 15f),
                 SettingsLocalization.Content("Row Color"), EditorStyles.miniBoldLabel);
             if (DrawActionTile(IconTile(224f, 22f), addArtwork, "Add Color…"))
             {
-                Color initial = IsPaletteColor(settings, settings.PaletteColor) ? settings.PaletteColor : RowColors[0];
+                Color initial = IsPaletteColor(SharedPalette.LastColor) ? SharedPalette.LastColor : RowColors[0];
                 OpenColorPicker(initial);
             }
 
@@ -396,11 +394,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
 
             Rect? savedRegionTile = null;
-            int colorCount = RowColors.Length + settings.PaletteColors.Count;
+            int colorCount = RowColors.Length + SharedPalette.Colors.Count;
             for (int i = 0; i < colorCount; i++)
             {
                 bool custom = i >= RowColors.Length;
-                Color color = custom ? settings.PaletteColors[i - RowColors.Length] : RowColors[i];
+                Color color = custom ? SharedPalette.Colors[i - RowColors.Length] : RowColors[i];
                 Rect tile = PaletteTile(i + 1, ColorTilesY);
                 bool previewing = CanPreview(tile);
                 if (previewing)
@@ -410,7 +408,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 }
                 if (custom)
                 {
-                    HandleRemoveColorInput(tile, settings, color);
+                    HandleRemoveColorInput(tile, color);
                 }
 
                 bool selected = selectedColor.HasValue && selectedColor.Value.Equals(color);
@@ -510,25 +508,19 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private static void AddPaletteColor(Color32 selected)
         {
-            HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
+            var colors = SharedPalette.Colors;
             int preset = Array.FindIndex(RowColors, entry => ((Color32)entry).Equals(selected));
-            int saved = settings.PaletteColors.FindIndex(entry => ((Color32)entry).Equals(selected));
+            int saved = colors.FindIndex(entry => ((Color32)entry).Equals(selected));
             bool isNew = preset < 0 && saved < 0;
-            Color color = preset >= 0 ? RowColors[preset] : saved >= 0 ? settings.PaletteColors[saved] : (Color)selected;
-            if (!isNew && color.Equals(settings.PaletteColor))
-            {
+            Color color = preset >= 0 ? RowColors[preset] : saved >= 0 ? colors[saved] : (Color)selected;
+            if (!isNew && color.Equals(SharedPalette.LastColor))
                 return;
-            }
 
             Undo.IncrementCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Add Color…"));
+            Undo.RegisterCompleteObjectUndo(SharedPalette.Owner, SettingsLocalization.Text("Add Color…"));
             if (isNew)
-            {
-                settings.PaletteColors.Add(color);
-            }
-
-            settings.PaletteColor = color;
-            settings.Persist();
+                colors.Add(color);
+            SharedPalette.SaveChanges(color);
         }
 
         private void DrawIcons(Texture2D current, PaletteLayout layout, ref RowPreview hovered)
@@ -559,7 +551,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 LoadSymbols();
             }
 
-            var custom = HierarchyDecoratorData.instance.paletteIcons;
+            var custom = SharedPalette.Icons;
             for (int i = 0; i < custom.Count; i++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(custom[i]);
@@ -567,10 +559,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 Rect tile = PaletteTile(i, iconTilesY + IconGroups.Length * TileStep);
                 if (Event.current.type == EventType.ContextClick && tile.Contains(Event.current.mousePosition))
                 {
-                    var prefs = HierarchyDecoratorData.instance;
-                    Undo.RecordObject(prefs, SettingsLocalization.Text("Remove from Palette"));
-                    custom.RemoveAt(i);
-                    prefs.Persist();
+                    SharedPalette.RemoveIcon(i);
                     Event.current.Use();
                     RequestClose();
                     break;
@@ -604,9 +593,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        internal static bool IsPaletteColor(HierarchyDecoratorData settings, Color color)
+        internal static bool IsPaletteColor(Color color)
         {
-            return Array.IndexOf(RowColors, color) >= 0 || settings.PaletteColors.Contains(color);
+            return Array.IndexOf(RowColors, color) >= 0 || SharedPalette.Colors.Contains(color);
         }
 
         private void LoadSymbols()
@@ -651,7 +640,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return pointerInPalette && tile.Contains(pointerPosition + paletteScroll);
         }
 
-        private void HandleRemoveColorInput(Rect tile, HierarchyDecoratorData settings, Color color)
+        private void HandleRemoveColorInput(Rect tile, Color color)
         {
             Event evt = Event.current;
             if (evt.type != EventType.MouseDown || evt.button != 1 || !tile.Contains(evt.mousePosition))
@@ -666,12 +655,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
             float x = Mathf.Clamp(point.x, 0f, Mathf.Max(0f, position.width - size.x));
             float y = Mathf.Clamp(point.y + 4f, 0f, Mathf.Max(0f, position.height - size.y));
             removeMenuRect = new Rect(new Vector2(x, y), size);
-            removePaletteOption = () => ConfirmRemoveColor(settings, color);
+            removePaletteOption = () => ConfirmRemoveColor(color);
             evt.Use();
             Repaint();
         }
 
-        private void ConfirmRemoveColor(HierarchyDecoratorData settings, Color color)
+        private void ConfirmRemoveColor(Color color)
         {
             if (this == null)
             {
@@ -681,11 +670,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
             choosingPaletteItem = true;
             try
             {
-                string message = SettingsLocalization.Text("Remove this color and clear all row and region colors that use it in this project?");
+                string message = SettingsLocalization.Text("Remove this swatch from the shared palette? Existing colors will be kept.");
                 if (EditorUtility.DisplayDialog(SettingsLocalization.Text("Remove from Palette"),
                     message, SettingsLocalization.Text("Remove"), SettingsLocalization.Text("Cancel")))
                 {
-                    RemovePaletteColor(settings, color);
+                    RemovePaletteColor(color);
                 }
             }
             finally
@@ -694,20 +683,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        private static void RemovePaletteColor(HierarchyDecoratorData settings, Color color)
+        private static void RemovePaletteColor(Color color)
         {
-            int index = settings.PaletteColors.IndexOf(color);
-            if (index < 0)
-            {
+            if (!SharedPalette.Colors.Contains(color))
                 return;
-            }
-
             Undo.IncrementCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Remove from Palette"));
-            settings.PaletteColors.RemoveAt(index);
-            settings.RowColors.RemoveColor(color);
-            settings.Persist();
-            EditorApplication.RepaintHierarchyWindow();
+            Undo.RegisterCompleteObjectUndo(SharedPalette.Owner, SettingsLocalization.Text("Remove from Palette"));
+            SharedPalette.Colors.Remove(color);
+            SharedPalette.SaveChanges(SharedPalette.LastColor.Equals(color) ? RowColors[0] : SharedPalette.LastColor);
         }
 
         private void HandleRemoveMenuInput(Event evt)
@@ -983,14 +966,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 if (selection is Texture2D texture && IsEditable(target) && IsProjectTexture(texture))
                 {
-                    var prefs = HierarchyDecoratorData.instance;
                     string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
-                    if (!prefs.paletteIcons.Contains(guid))
-                    {
-                        Undo.RecordObject(prefs, SettingsLocalization.Text("Object Icon"));
-                        prefs.paletteIcons.Add(guid);
-                        prefs.Persist();
-                    }
+                    SharedPalette.AddIcon(guid, SettingsLocalization.Text("Object Icon"));
                     ApplyIcon(target, texture);
                     RequestClose();
                 }
@@ -1036,7 +1013,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static void ApplyColor(GameObject target, Color? color, bool colorRegion)
         {
             HierarchyDecoratorData settings = HierarchyDecoratorData.instance;
-            if (color.HasValue && !IsPaletteColor(settings, color.Value))
+            if (color.HasValue && !IsPaletteColor(color.Value))
             {
                 return;
             }

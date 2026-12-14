@@ -66,7 +66,9 @@ Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and
 
 Choose automatic language detection, English, Japanese, Korean, Traditional Chinese or Simplified Chinese. The restore button beside GitHub asks for confirmation, then resets display, input, styles and filters. It preserves personal row colors, bookmarks and palette entries.
 
-Row colors, object and scene bookmarks, and custom color and icon palettes live in `UserSettings/UnityDecorator/HierarchyDecorator.Data.asset`. Restoring preferences leaves this file untouched. Scene bookmarks use scene GUIDs. Keep both personal files and scene metadata when moving a project. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
+HierarchyDecorator and ProjectDecorator share custom swatches, the last picker color and project texture GUIDs in `UserSettings/UnityDecorator/UnityDecorator.Palette.json`. Either package works on its own. Right-click a custom swatch or icon to remove it from both palettes. Applied colors and icons stay in place.
+
+Row colors and object and scene bookmarks live in `UserSettings/UnityDecorator/HierarchyDecorator.Data.asset`. Restoring preferences leaves this file untouched. Scene bookmarks use scene GUIDs. Keep the UnityDecorator folder and scene metadata when moving a project. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
 
 Editor extensions can add preference tabs by implementing `VRCLearn.HierarchyDecorator.Editor.IHierarchySettingsPage` on a concrete class with a public parameterless constructor. Supply a title, sort order and IMGUI drawing method. Extension pages follow the three built-in tabs.
 

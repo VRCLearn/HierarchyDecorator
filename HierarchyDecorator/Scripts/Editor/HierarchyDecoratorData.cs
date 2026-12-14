@@ -12,11 +12,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
     internal sealed class HierarchyDecoratorData : ScriptableSingleton<HierarchyDecoratorData>
     {
         [SerializeField] internal ObjectRowColors RowColors = new ObjectRowColors();
-        [SerializeField] internal List<Color> PaletteColors = new List<Color>();
-        [SerializeField] internal Color PaletteColor = new Color32(137, 149, 166, 255);
         [SerializeField] private List<ObjectPin> pins = new List<ObjectPin>();
         [SerializeField] private List<string> sceneBookmarks = new List<string>();
-        [SerializeField] internal List<string> paletteIcons = new List<string>();
         [NonSerialized] private string snapshot;
         internal IReadOnlyList<ObjectPin> Pins => pins;
         internal IReadOnlyList<string> SceneBookmarks => sceneBookmarks;

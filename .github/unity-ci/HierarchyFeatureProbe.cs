@@ -94,10 +94,45 @@ namespace HierarchyDecoratorCI
             Check(EditorGUIUtility.GetIconForObject(target) == null, "Redo clears project icon");
             var colors = Field(personal,"RowColors");
             object[] entry = { target, default(Color), false };
-            var swatch = (Color)((IList)Field(personal,"PaletteColors"))[0];
+            var swatch = (Color)((IList)HD("SharedPalette").GetProperty("Colors", Any).GetValue(null))[0];
             Call(picker,"ApplyColor",target,swatch,true);
             Check((bool)Call(colors,"TryGetColor",entry) && (bool)entry[2] && swatch.Equals(entry[1]) &&
                 EditorGUIUtility.GetIconForObject(target) == null, "Custom color region is independent of the icon");
+            var shared = HD("SharedPalette");
+            var pd = Type.GetType("VRCLearn.ProjectDecorator.Editor.SharedPalette, VRCLearn.ProjectDecorator.Editor");
+            if (pd != null)
+            {
+                var folders = pd.Assembly.GetType("VRCLearn.ProjectDecorator.Editor.FolderDecorationPopup", true);
+                var data = pd.Assembly.GetType("VRCLearn.ProjectDecorator.Editor.ProjectDecoratorData", true)
+                    .GetProperty("instance", Any).GetValue(null);
+                string folder = AssetDatabase.AssetPathToGUID("Assets/Editor");
+                string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(asset));
+                Call(folders,"ApplyColorRegion",folder,swatch,true);
+                Call(folders,"ApplyIcon",folder,asset);
+                Call(pd,"AddIcon",guid,"Test icon");
+                Call(shared,"AddIcon",guid,"Test icon");
+                var icons = (IList)shared.GetProperty("Icons", Any).GetValue(null);
+                Check(icons.Count == 1 && (string)icons[0] == guid,"PD and HD share unique project icons");
+                Call(shared,"RemoveIcon",0);
+                Call(folders,"RemovePaletteColor",swatch);
+                var decoration = Call(data,"GetDecoration",folder);
+                Check((bool)Field(decoration,"hasColor") && (bool)Field(decoration,"colorRegion") &&
+                    (string)Field(decoration,"icon") == guid && (bool)Call(colors,"TryGetColor",entry) &&
+                    (bool)entry[2] && ((IList)shared.GetProperty("Colors",Any).GetValue(null)).Count == 0,
+                    "Removing shared entries keeps folder and object decorations");
+                Undo.PerformUndo();
+                Check(((IList)shared.GetProperty("Colors",Any).GetValue(null)).Count == 1,"Shared swatch undo");
+                Undo.PerformRedo();
+                Check(((IList)pd.GetProperty("Colors",Any).GetValue(null)).Count == 0,"Shared swatch redo");
+                Call(picker,"AddPaletteColor",(Color32)swatch);
+                Call(folders,"AddPaletteColor",(Color32)swatch);
+                Check(((IList)pd.GetProperty("Colors",Any).GetValue(null)).Count == 1 &&
+                    swatch.Equals(pd.GetProperty("LastColor",Any).GetValue(null)) &&
+                    System.IO.File.Exists("UserSettings/UnityDecorator/UnityDecorator.Palette.json"),
+                    "HD and PD share the last color and deduplicate swatches");
+                Call(folders,"ApplyColorRegion",folder,null,false);
+                Call(folders,"ApplyIcon",folder,null);
+            }
             Call(picker,"ApplyColor",target,null,false);
             Check(!(bool)Call(colors,"TryGetColor",entry), "Clear custom color region");
         }

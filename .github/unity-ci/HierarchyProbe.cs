@@ -121,7 +121,8 @@ namespace HierarchyDecoratorCI
             Call(prefs, "RestoreDefaults");
             options = Field(prefs, "options");
             ((IList)Field(personal, "pins")).Clear();
-            ((IList)Field(personal, "PaletteColors")).Clear();
+            ((IList)HD("SharedPalette").GetProperty("Icons", Any).GetValue(null)).Clear();
+            ((IList)HD("SharedPalette").GetProperty("Colors", Any).GetValue(null)).Clear();
             Check((bool)Field(options, "lines") && (bool)Field(options, "navigation") && !(bool)Field(options, "shortcuts"), "Defaults");
             Check((bool)Field(options, "dashedAncestors"),
                 "Direct branches are solid and ancestor lines are dashed by default");
@@ -288,13 +289,13 @@ namespace HierarchyDecoratorCI
             Check(hand.layer == 2 && wardrobe.layer == 0, "Explicit recursive layers stay inside the branch");
             Call(details,"Assign",targets,null,0,true,true);
             var palette = HD("PaletteExchange");
-            var swatches = (IList)Field(personal,"PaletteColors");
+            var swatches = (IList)HD("SharedPalette").GetProperty("Colors", Any).GetValue(null);
             swatches.Add(new Color(0.75f,0.22f,0.35f));
-            string json = (string)Call(palette,"Export",personal);
+            string json = (string)Call(palette,"Export");
             swatches.Clear();
-            Check((bool)Call(palette,"Import",personal,json) && swatches.Count == 1, "Palette round trip");
-            Check((bool)Call(palette,"Import",personal,json) && swatches.Count == 1, "Palette merge is idempotent");
-            Check(!(bool)Call(palette,"Import",personal,"{}") && swatches.Count == 1, "Invalid palette leaves data intact");
+            Check((bool)Call(palette,"Import",json) && swatches.Count == 1, "Palette round trip");
+            Check((bool)Call(palette,"Import",json) && swatches.Count == 1, "Palette merge is idempotent");
+            Check(!(bool)Call(palette,"Import","{}") && swatches.Count == 1, "Invalid palette leaves data intact");
             var source = Object.Instantiate(spine);
             source.transform.GetChild(0).name = source.transform.GetChild(1).name = "Repeated";
             var prefab = PrefabUtility.SaveAsPrefabAsset(source,"Assets/Joint.prefab");
@@ -531,6 +532,8 @@ namespace HierarchyDecoratorCI
             yield return 0.6f;
             Check(bar.resolvedStyle.display == DisplayStyle.Flex, "Escape restores toolbar");
             const string dataPath = "UserSettings/UnityDecorator/HierarchyDecorator.Data.asset";
+            const string palettePath = "UserSettings/UnityDecorator/UnityDecorator.Palette.json";
+            string savedPalette = System.IO.File.ReadAllText(palettePath);
             string savedData = System.IO.File.ReadAllText(dataPath);
             Set(options,"navigation",false);
             Set(options,"collapse",false);
@@ -540,7 +543,7 @@ namespace HierarchyDecoratorCI
             Call(prefs,"RestoreDefaults");
             yield return 0.5f;
             Check(System.IO.File.ReadAllText(dataPath) == savedData &&
-                !System.IO.File.ReadAllText("UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset").Contains("PaletteColors:"),
+                System.IO.File.ReadAllText(palettePath) == savedPalette,
                 "Restore does not rewrite the personal data file");
             Check(pins.Count == 3 && swatches.Count == 1,"Restore keeps bookmarks and palette");
             window.Close();

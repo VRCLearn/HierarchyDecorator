@@ -173,14 +173,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Compact();
         }
 
-        internal void RemoveColor(Color tint)
-        {
-            foreach (var mark in marks)
-                if (mark.tint.Equals(tint))
-                    mark.colored = mark.subtree = false;
-            Compact();
-        }
-
         public void OnBeforeSerialize() { }
         public void OnAfterDeserialize() => index = null;
     }

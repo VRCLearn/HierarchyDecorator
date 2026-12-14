@@ -173,7 +173,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Remove Scene Bookmark", new[] { "シーンのブックマークを解除", "씬 즐겨찾기 해제", "取消收藏場景", "取消收藏场景" } },
             { "Remove from Group", new[] { "グループから削除", "그룹에서 제거", "從群組移除", "从分组移除" } },
             { "Remove from Palette", new[] { "パレットから削除", "팔레트에서 제거", "從面板移除", "从面板移除" } },
-            { "Remove this color and clear all row and region colors that use it in this project?", new[] { "この色を削除し、このプロジェクトで使用されているすべての行と範囲の色をクリアしますか？", "이 색을 제거하고 프로젝트에서 이 색을 쓰는 모든 행 및 영역 색을 지울까요?", "要移除此色彩，並清除專案中所有使用它的列與區域著色嗎？", "要移除此颜色，并清除项目中所有使用它的行色和区域着色吗？" } },
+            { "Remove this swatch from the shared palette? Existing colors will be kept.", new[] { "共有パレットからこの色を削除しますか？適用済みの色は保持されます。", "공유 팔레트에서 이 색상을 제거할까요? 적용된 색상은 유지됩니다.", "要從共用調色盤移除此色塊嗎？已套用的顏色會保留。", "要从共享调色板移除此色块吗？已应用的颜色会保留。" } },
             { "Require Space After Prefix", new[] { "接頭辞の後に空白が必要", "접두사 뒤에 공백 필요", "前綴後需要空格", "前缀后需要空格" } },
             { "Reset All", new[] { "すべて既定", "모두 초기화", "全部重設", "全部重置" } },
             { "Restore", new[] { "元に戻す", "복원", "恢復", "恢复" } },

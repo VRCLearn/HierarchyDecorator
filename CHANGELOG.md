@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share custom colors, the last picker color and project icons between HierarchyDecorator and ProjectDecorator. Removing a palette entry keeps existing decorations.
+
 - Add a shared UnityDecorator home page in Preferences for language selection, installed versions, settings shortcuts and the VRCLearn GitHub link.
 - Rebuild the Hierarchy extension around the Unity Editor APIs with object bookmarks, a native search handoff, personal row colors and icons, hover shortcuts, compact component controls and a transferable palette.
 - Use the UnityDecorator preferences layout with separate navigation, appearance and component controls.
