@@ -321,7 +321,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (entry.icon == null)
             {
                 entry.icon = entry.type == null ? ComponentStrip.Icon(null) :
-                    VrcComponentIcons.GetIcon(entry.type) ?? EditorGUIUtility.ObjectContent(null, entry.type).image
+                    ComponentIconProviders.Get(entry.type) ?? EditorGUIUtility.ObjectContent(null, entry.type).image
                     ?? EditorGUIUtility.ObjectContent(null, typeof(MonoScript)).image;
             }
             var color = GUI.color;

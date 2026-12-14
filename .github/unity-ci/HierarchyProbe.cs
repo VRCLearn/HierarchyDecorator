@@ -250,9 +250,9 @@ namespace HierarchyDecoratorCI
                 Check((bool)Call(strip, "Switch", behaviour, false) == eligible && behaviour.enabled != eligible,
                     "Use Inspector eligibility for " + behaviour.GetType().Name);
             }
-            Check(Call(HD("VrcComponentIcons"), "GetIcon", typeof(BoxCollider)) == null &&
-                Call(HD("ModularAvatarComponentIcons"), "GetIcon", typeof(ActiveToggleProbe), null) == null,
-                "No optional SDK icon on unrelated types");
+            Check(Call(HD("ComponentIconProviders"), "Get", typeof(BoxCollider)) == null &&
+                Call(HD("ComponentIconProviders"), "Get", typeof(ActiveToggleProbe)) == null,
+                "Unrelated types keep their native component icons");
             Object.DestroyImmediate(sample);
             var box = spine.GetComponent<BoxCollider>();
             Undo.IncrementCurrentGroup();

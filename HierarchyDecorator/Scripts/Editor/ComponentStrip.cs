@@ -52,9 +52,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Type type = c.GetType();
             if (Artwork.TryGetValue(type, out var icon) && icon != null)
                 return icon;
-            icon = VrcComponentIcons.GetIcon(type);
-            if (icon == null && c is MonoBehaviour script)
-                icon = ModularAvatarComponentIcons.GetIcon(type, MonoScript.FromMonoBehaviour(script));
+            icon = ComponentIconProviders.Get(type);
             if (icon == null)
                 icon = EditorGUIUtility.ObjectContent(c, type).image;
             Artwork[type] = icon;

@@ -37,7 +37,7 @@ def main():
     (settings / "ProjectVersion.txt").write_text("m_EditorVersion: " + args.unity_version + "\n", encoding="utf-8")
     shutil.copyfile(Path(__file__).with_name("CompileCheck.cs"), editor / "CompileCheck.cs")
     if args.probes:
-        for name in ("HierarchyProbe", "HierarchyFeatureProbe", "SceneSwitchProbe", "SdkIconProbe", "PersonalSettingsProbe"):
+        for name in ("HierarchyProbe", "HierarchyFeatureProbe", "SceneSwitchProbe", "PersonalSettingsProbe"):
             source = Path(__file__).with_name(name + ".cs")
             shutil.copyfile(source, editor / source.name)
             (settings / (name + ".enabled")).touch()
