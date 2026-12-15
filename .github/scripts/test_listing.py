@@ -15,7 +15,7 @@ listing = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(listing)
 SOURCE = json.loads((ROOT / ".github/vpm/source.json").read_text(encoding="utf-8"))
 SOURCE["packages"] = {"com.vrclearn.hierarchydecorator": SOURCE["repository"], "com.example.dependency": "example/dependency"}
-SOURCE["githubRepos"].append("example/dependency")
+SOURCE["githubRepos"] = list(SOURCE["packages"].values())
 PACKAGE = "com.vrclearn.hierarchydecorator"
 MCP_PACKAGE = "com.example.dependency"
 REPO = SOURCE["repository"]
@@ -47,6 +47,12 @@ def release(version="0.1.0", **overrides):
 
 
 class ListingTests(unittest.TestCase):
+    def test_repository_includes_icon_dependency(self):
+        source = json.loads((ROOT / ".github/vpm/source.json").read_text("utf-8"))
+        listing.validate_source(source)
+        self.assertEqual(list(source["packages"]), [PACKAGE, "com.vrclearn.vrcicons"])
+        self.assertEqual(source["githubRepos"], [REPO, "VRCLearn/VRCIcons"])
+
     def mock_package_download(self, url):
         parts = url.split("/")
         version = parts[-2]

@@ -25,9 +25,11 @@
     },
     "repository": "VRCLearn/HierarchyDecorator",
     "packages": {
-        "com.vrclearn.hierarchydecorator": "VRCLearn/HierarchyDecorator"
+        "com.vrclearn.hierarchydecorator": "VRCLearn/HierarchyDecorator",
+        "com.vrclearn.vrcicons": "VRCLearn/VRCIcons"
     },
     "githubRepos": [
-        "VRCLearn/HierarchyDecorator"
+        "VRCLearn/HierarchyDecorator",
+        "VRCLearn/VRCIcons"
     ]
 }

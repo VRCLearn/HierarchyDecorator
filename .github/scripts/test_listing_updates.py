@@ -16,7 +16,7 @@ checker = importlib.import_module("check_listing")
 sys.path.pop(0)
 SOURCE = json.loads((ROOT / ".github/vpm/source.json").read_text(encoding="utf-8"))
 SOURCE["packages"] = {"com.vrclearn.hierarchydecorator": SOURCE["repository"], "com.example.dependency": "example/dependency"}
-SOURCE["githubRepos"].append("example/dependency")
+SOURCE["githubRepos"] = list(SOURCE["packages"].values())
 LAUNCHER = "com.vrclearn.hierarchydecorator"
 MCP = "com.example.dependency"
 
