@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.1] - 2026-12-15
+
+- Keep Hierarchy decorations visible while renaming an object. The native name field leaves room for the same component icons and details that were visible before editing.
+- Open the color and icon palette beside the Hierarchy window, aligned with the selected row.
+- Add localized VPM descriptions in Simplified Chinese, Traditional Chinese, Japanese and Korean.
+
 ## [2.0.0] - 2026-12-15
 
 **Upgrading from 1.x** — Unity 2022.3 or newer is required. Configure your preferences again after upgrading. HierarchyDecorator leaves your previous settings file untouched.

@@ -10,15 +10,25 @@
     "description": "Customize the Unity Hierarchy with headers, component icons, tags, layers and multilingual settings. Independently maintained by VRCLearn.",
     "localizations": {
         "zh-CN": {
+            "name": "HierarchyDecorator | VRCLearn",
             "description": "用标题、组件图标、标签、层和多语言设置自定义 Unity 的层级窗口。由 VRCLearn 独立维护。"
         },
+        "zh-TW": {
+            "name": "HierarchyDecorator | VRCLearn",
+            "description": "在 Unity 階層視窗收藏場景與物件、控制元件，並設定列色彩與樹狀連線。"
+        },
         "ja-JP": {
+            "name": "HierarchyDecorator | VRCLearn",
             "description": "見出し、コンポーネントアイコン、タグ、レイヤー、多言語設定で Unity の Hierarchy ウィンドウをカスタマイズできます。VRCLearn が独自にメンテナンスしています。"
+        },
+        "ko-KR": {
+            "name": "HierarchyDecorator | VRCLearn",
+            "description": "Unity 계층 창에서 씬과 오브젝트를 즐겨찾기에 추가하고 컴포넌트를 제어하며 행 색상과 트리 연결선을 설정할 수 있습니다."
         }
     },
     "bannerUrl": "vrclearn-banner.png",
     "bannerDarkUrl": "vrclearn-banner-dark.png",
-  "faviconUrl": "https://vrclearn.github.io/Template-VPM-Listing/assets/favicon.png",
+    "faviconUrl": "https://vrclearn.github.io/Template-VPM-Listing/assets/favicon.png",
     "infoLink": {
         "url": "https://github.com/VRCLearn/HierarchyDecorator",
         "text": "Source and documentation"
