@@ -117,7 +117,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_rejects_wrong_identity_license_migration_and_stale_download_url(self):
         cases = ({"name": "another.package"}, {"license": "unlicensed"}, {"version": "v1.0.0"},
-                 {"vpmDependencies": {"com.vrchat.avatars": "1.0.0"}},
+                 {"vpmDependencies": {"com.example.dependency": "1.0.0"}},
                  {"legacyPackages": ["another.package"]},
                  {"legacyPackages": []}, {"legacyFiles": {}}, {"zipSHA256": "a" * 64},
                  {"legacyFolders": {"Assets/UnrelatedPackage": "a" * 32}},

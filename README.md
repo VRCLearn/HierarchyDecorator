@@ -50,7 +50,7 @@ Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and
 - **Component controls** — Click an icon to toggle components with an enable checkbox. **Alt-click** to edit in a floating inspector without moving selection. Choose a component from the menu for a stack. Pin the inspector with its pin or drag its title bar. Right-click a single component for Unity’s context menu. **Shift-right-click** to hide a type.
 - **Display** — In **Components**, **Hide Transform** is on by default. Clear it to show Transform and RectTransform icons. Other components appear individually by default. Enable **Merge Same Components** to group instances of the same component type on one GameObject. Different types keep separate icons even when they share the same artwork. A stack follows the first toggleable component and changes every eligible member together. Set the icon limit after stacking, with zero for unlimited. Hover over **+N** for names, or click to inspect. Missing scripts have an independent warning.
 - **Component filters** — In **Components**, use the left sidebar to set separate defaults for Unity components and scripts. Pick a category or add a group and drag scripts from the Project window. Search narrows the current list. **Reset All**, **Show All** and **Exclude All** affect only the matching types.
-- **Per-type rules** — Check a type to show it or uncheck it to exclude it, even when its category default changes. Right-click the type and choose **Default** to follow the category default again. The **Excluded** category collects explicit exclusions. HierarchyDecorator works on its own. Install VRCIcons separately for enhanced VRChat and Modular Avatar icons in both the Hierarchy and the component browser. Without a matching provider, Unity supplies the icon.
+- **Per-type rules** — Check a type to show it or uncheck it to exclude it, even when its category default changes. Right-click the type and choose **Default** to follow the category default again. The **Excluded** category collects explicit exclusions.
 - **Hover shortcuts** start off. Enable them in General and point at an object in the focused Hierarchy.
 
 | Key | Action |
@@ -61,6 +61,18 @@ Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and
 | E / Shift+E | Toggle or isolate the branch |
 | Ctrl/Cmd+Shift+E | Collapse all branches |
 | X | Delete with confirmation, when separately enabled |
+
+## Optional component icon packs
+
+HierarchyDecorator uses Unity's component icons by default. Install a compatible icon pack to use its icons in both the Hierarchy and the component browser. HierarchyDecorator discovers packs automatically when Unity loads their editor assemblies.
+
+To create a pack, add this assembly attribute to your editor code and replace `Example.Icons` with the full name of your provider class in the same assembly.
+
+```csharp
+[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconProvider", "Example.Icons")]
+```
+
+Implement `public static UnityEngine.Texture2D Get(System.Type type)` on that class. Return an icon for supported types and `null` for all others. HierarchyDecorator checks assemblies in ordinal order by full name and uses the first non-null icon. If no provider supplies one, Unity's icon remains in use. Your pack needs no reference to HierarchyDecorator.
 
 ## Personal settings and scene edits
 
