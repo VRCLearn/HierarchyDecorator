@@ -7,23 +7,23 @@
         "name": "VRCLearn",
         "email": "vpm@vrclearn.com"
     },
-    "description": "Customize the Unity Hierarchy with headers, component icons, tags, layers and multilingual settings. Independently maintained by VRCLearn.",
+    "description": "Enhance the Unity Hierarchy with component icons, object controls, bookmarks, colors and tree guides.",
     "localizations": {
         "zh-CN": {
             "name": "HierarchyDecorator | VRCLearn",
-            "description": "用标题、组件图标、标签、层和多语言设置自定义 Unity 的层级窗口。由 VRCLearn 独立维护。"
+            "description": "通过组件图标、对象控制、收藏、上色和树状连线增强 Unity 层级窗口。"
         },
         "zh-TW": {
             "name": "HierarchyDecorator | VRCLearn",
-            "description": "在 Unity 階層視窗收藏場景與物件、控制元件，並設定列色彩與樹狀連線。"
+            "description": "透過元件圖示、物件控制、收藏、上色和樹狀連線增強 Unity 階層視窗。"
         },
         "ja-JP": {
             "name": "HierarchyDecorator | VRCLearn",
-            "description": "見出し、コンポーネントアイコン、タグ、レイヤー、多言語設定で Unity の Hierarchy ウィンドウをカスタマイズできます。VRCLearn が独自にメンテナンスしています。"
+            "description": "コンポーネントアイコン、オブジェクト操作、ブックマーク、色分け、ツリーのガイド線で Unity の Hierarchy ウィンドウを拡張します。"
         },
         "ko-KR": {
             "name": "HierarchyDecorator | VRCLearn",
-            "description": "Unity 계층 창에서 씬과 오브젝트를 즐겨찾기에 추가하고 컴포넌트를 제어하며 행 색상과 트리 연결선을 설정할 수 있습니다."
+            "description": "컴포넌트 아이콘, 오브젝트 제어, 즐겨찾기, 색상 및 트리 안내선으로 Unity 계층 창을 확장합니다."
         }
     },
     "bannerUrl": "vrclearn-banner.png",
