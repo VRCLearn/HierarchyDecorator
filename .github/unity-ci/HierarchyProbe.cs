@@ -469,6 +469,8 @@ namespace HierarchyDecoratorCI
             yield return 0.5f;
             var popup = Resources.FindObjectsOfTypeAll(HD("GameObjectIconWindow")).OfType<EditorWindow>().FirstOrDefault();
             Check(popup != null, "Alt-click palette");
+            Vector2 expectedPalette = new Vector2(window.position.xMax + 4f, window.position.y + r.yMin);
+            Check(Vector2.Distance(popup.position.position, expectedPalette) <= 1.5f, "Palette aligns with Hierarchy edge and target row");
             Capture("palette",popup);
             popup.Close();
             window.Focus();
@@ -477,6 +479,7 @@ namespace HierarchyDecoratorCI
             yield return 0.35f;
             popup = Resources.FindObjectsOfTypeAll(HD("GameObjectIconWindow")).OfType<EditorWindow>().FirstOrDefault();
             Check(popup != null, "Object icon opens palette without modifiers");
+            Check(Vector2.Distance(popup.position.position, expectedPalette) <= 1.5f, "Icon and Alt-click use the same anchor");
             popup.Close();
             window.Focus();
             yield return 0.25f;

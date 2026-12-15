@@ -143,7 +143,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     ComponentStrip.Draw(obj, new Rect(textEnd, row.y, right - textEnd, row.height), s);
             }
             if (s.decorations && e.type != EventType.Used)
-                GameObjectIconWindow.HandleRowInput(row, obj);
+                GameObjectIconWindow.HandleRowInput(row, obj, window);
         }
 
         private static bool HoveringActivationRow(Rect row, Vector2 mouse)

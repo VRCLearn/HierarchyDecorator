@@ -103,7 +103,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private Rect removeMenuRect;
         private bool pressingRemoveOption;
 
-        internal static void HandleRowInput(Rect row, GameObject target)
+        internal static void HandleRowInput(Rect row, GameObject target, EditorWindow hierarchy)
         {
             Event evt = Event.current;
             bool repaint = evt.type == EventType.Repaint;
@@ -144,7 +144,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 return;
             }
 
-            Vector2 anchor = GUIUtility.GUIToScreenPoint(evt.mousePosition) + new Vector2(PopupGap, PopupGap);
+            Vector2 anchor = new Vector2(hierarchy.position.xMax + PopupGap, GUIUtility.GUIToScreenPoint(row.position).y);
             evt.Use();
             HierarchyActions.NextUpdate(() =>
             {
