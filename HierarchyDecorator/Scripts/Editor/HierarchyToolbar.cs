@@ -23,6 +23,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly PropertyInfo Tree = WindowType?.GetProperty("sceneHierarchy", Flags);
         private static readonly PropertyInfo TreeControl = Tree?.PropertyType.GetProperty("treeViewKeyboardControlID", Flags);
         private static readonly PropertyInfo TreeState = Tree?.PropertyType.GetProperty("treeViewState", Flags);
+        private static readonly PropertyInfo Expanded = TreeState?.PropertyType.GetProperty("expandedIDs", Flags);
         private static readonly PropertyInfo Selected = TreeState?.PropertyType.GetProperty("selectedIDs", Flags);
         private static readonly MethodInfo Renaming = Tree?.PropertyType.GetMethod("IsRenaming", Flags);
         private static readonly PropertyInfo RenameOverlay = TreeState?.PropertyType.GetProperty("renameOverlay", Flags);
@@ -59,6 +60,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
         }
 
         internal static bool InSearch(EditorWindow window) => Searching?.GetValue(window) is true;
+        internal static bool? IsExpanded(EditorWindow window, GameObject obj)
+        {
+            if (Tree?.GetValue(window) is object tree && TreeState?.GetValue(tree) is object state &&
+                Expanded?.GetValue(state) is IList ids)
+                return ids.Contains(HierarchyActions.Id(obj));
+            return null;
+        }
+
         // Two Hierarchy windows can paint different selections, even for the same scene.
         internal static bool Highlighted(EditorWindow window, GameObject obj) => Selection.Contains(obj) &&
             Tree?.GetValue(window) is object tree && TreeState?.GetValue(tree) is object state &&

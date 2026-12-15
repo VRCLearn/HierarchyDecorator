@@ -292,11 +292,17 @@ namespace VRCLearn.HierarchyDecorator.Editor
             ObjectRowColors data = HierarchyDecoratorData.instance.RowColors;
             var s = prefs.options;
             Color? tint = s.decorations ? ColorFor(obj, data, out _) : null;
+            // Move the paint boundary only. Unity still owns the original row and foldout hit areas.
+            var fill = row;
+            float gutter = s.active && row.x >= 48 ? 48 : 34;
+            float origin = row.x - row.height;
+            if (!flat)
+                fill.xMin = Mathf.Min(row.x, Mathf.Max(gutter, origin));
             bool inherited = false;
             if (s.decorations && !flat && (data.HasMarks || GameObjectIconWindow.HasRegionPreview))
             {
-                float column = row.x;
-                float right = row.x;
+                float column = origin;
+                float right = fill.xMin;
                 for (var parent = obj.transform.parent; parent != null; parent = parent.parent)
                 {
                     column -= Indent;
@@ -308,8 +314,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
                         tint = ancestor;
                         inherited = true;
                     }
-                    if (column < 0)
+                    if (right <= gutter)
                         break;
+                    column = Mathf.Max(gutter, column);
                     var band = ancestor.Value;
                     band.a = EditorGUIUtility.isProSkin ? 0.24f : 0.16f;
                     EditorGUI.DrawRect(new Rect(column, row.y, right - column, row.height), band);
@@ -324,30 +331,35 @@ namespace VRCLearn.HierarchyDecorator.Editor
             var nameArea = row;
             nameArea.xMin += 16;
             nameArea.xMax = Mathf.Min(row.xMax, textEnd);
+            var foldout = tint.HasValue && !flat && HasChildren(obj.transform) ? GUI.skin.FindStyle("IN Foldout") : null;
+            bool? expanded = foldout != null ? HierarchyToolbar.IsExpanded(window, obj) : null;
+            if (expanded.HasValue)
+                RestoreSlot(new Rect(fill.x, row.y, row.x - fill.x, row.height), row, obj, window, s);
             if (replaceIcon || replaceName)
             {
                 // Clear only the native foreground we redraw, keeping prefab badges and selection.
                 var slot = row;
                 if (!replaceIcon) slot.xMin = nameArea.xMin;
                 slot.xMax = replaceName ? nameArea.xMax : row.x + 16;
-                bool selected = HierarchyToolbar.Highlighted(window, obj);
-                EditorGUI.DrawRect(slot, s.alternate && !selected ? Opaque(s.theme.Stripe(row)) : CanvasColor);
-                if (selected)
-                    GUI.skin.FindStyle("TV Selection")?.Draw(slot, false, false, true, HierarchyToolbar.TreeFocused(window));
-                else if (row.Contains(Event.current.mousePosition))
-                    EditorGUI.DrawRect(slot, new Color(0.5f, 0.5f, 0.5f, 0.16f));
+                RestoreSlot(slot, row, obj, window, s);
             }
             if (tint.HasValue)
             {
                 Color bg = tint.Value;
                 bg.a = inherited ? (EditorGUIUtility.isProSkin ? 0.24f : 0.16f)
                     : (EditorGUIUtility.isProSkin ? 0.56f : 0.40f);
-                EditorGUI.DrawRect(row, bg);
+                EditorGUI.DrawRect(fill, bg);
+                // The Hierarchy callback follows the native foldout. Repaint only its visual, never its control.
+                if (expanded.HasValue)
+                {
+                    var arrow = new Rect(row.x - Indent, row.y, foldout.fixedWidth, row.height);
+                    foldout.Draw(arrow, arrow.Contains(Event.current.mousePosition), false, expanded.Value, false);
+                }
                 if (title.rule?.divider == true)
                 {
                     Color rule = tint.Value;
                     rule.a = 0.85f;
-                    EditorGUI.DrawRect(new Rect(row.x, row.y, row.width, 1), rule);
+                    EditorGUI.DrawRect(new Rect(fill.x, fill.y, fill.width, 1), rule);
                 }
             }
             if (replaceName)
@@ -360,6 +372,16 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 ObjectIcon(row, obj, icon);
                 GUI.color = original;
             }
+        }
+
+        private static void RestoreSlot(Rect slot, Rect row, GameObject obj, EditorWindow window, HierarchyOptions s)
+        {
+            bool selected = HierarchyToolbar.Highlighted(window, obj);
+            EditorGUI.DrawRect(slot, s.alternate && !selected ? Opaque(s.theme.Stripe(row)) : CanvasColor);
+            if (selected)
+                GUI.skin.FindStyle("TV Selection")?.Draw(slot, false, false, true, HierarchyToolbar.TreeFocused(window));
+            else if (row.Contains(Event.current.mousePosition))
+                EditorGUI.DrawRect(slot, new Color(0.5f, 0.5f, 0.5f, 0.16f));
         }
 
         private static bool Sibling(Transform node, int step)
