@@ -12,6 +12,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
     internal sealed class HierarchyOptions
     {
         public bool navigation = true;
+        public bool showBookmarkNames;
         public bool collapse = true;
         public bool scenes = true;
         public bool decorations = true;

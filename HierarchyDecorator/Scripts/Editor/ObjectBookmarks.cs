@@ -81,8 +81,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 {
                     key = pin.key, name = name, target = obj,
                     icon = obj == null ? EditorGUIUtility.IconContent("console.warnicon.sml").image :
-                        EditorGUIUtility.ObjectContent(obj, typeof(GameObject)).image,
-                    width = Mathf.Min(MaxWidth, Mathf.Ceil(label.CalcSize(name).x) + 32f)
+                        EditorGUIUtility.GetIconForObject(obj) ?? EditorGUIUtility.ObjectContent(obj, typeof(GameObject)).image,
+                    width = HierarchyPreferences.instance.options.showBookmarkNames ? Mathf.Min(MaxWidth, Mathf.Ceil(label.CalcSize(name).x) + 32f) : 22f
                 });
             }
         }
@@ -160,20 +160,38 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (Event.current.type != EventType.Repaint)
                 return;
             bool active = entry.key == current;
+            if (Background(entry.target) is Color background)
+                EditorGUI.DrawRect(rect, background);
             if (active || rect.Contains(Event.current.mousePosition))
                 HierarchyToolbar.Highlight(rect, active);
-            var icon = new Rect(rect.x + 6, rect.center.y - 8, 16, 16);
-            var settings = HierarchyDecoratorData.instance;
-            Color saved = GUI.color;
-            if (HierarchyPreferences.instance.options.decorations && entry.target != null &&
-                settings.RowColors.TryGetColor(entry.target, out Color color, out _))
-                GUI.color *= color;
+            var icon = new Rect(rect.x + (rect.width == 22f ? 3 : 6), rect.center.y - 8, 16, 16);
             if (entry.icon != null)
                 GUI.DrawTexture(icon, entry.icon, ScaleMode.ScaleToFit);
-            GUI.color = saved;
+            if (rect.width == 22f)
+            {
+                GUI.Label(rect, new GUIContent(string.Empty, entry.name.tooltip), GUIStyle.none);
+                return;
+            }
             rect.xMin += 26;
             rect.xMax -= 5;
             GUI.Label(rect, entry.name, label);
+        }
+
+        internal static Color? Background(GameObject target)
+        {
+            if (!target || !HierarchyPreferences.instance.options.decorations) return null;
+            var colors = HierarchyDecoratorData.instance.RowColors;
+            if (!colors.HasMarks) return null;
+            bool dark = EditorGUIUtility.isProSkin;
+            for (var node = target.transform; node; node = node.parent)
+            {
+                bool inherited = node.gameObject != target;
+                if (!colors.TryGetColor(node.gameObject, out Color color, out bool subtree) || (inherited && !subtree))
+                    continue;
+                color.a = inherited ? (dark ? 0.24f : 0.16f) : (dark ? 0.56f : 0.40f);
+                return color;
+            }
+            return null;
         }
 
         private void HandleEntry(Entry entry, Rect rect)

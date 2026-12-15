@@ -102,6 +102,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             Panel.Section("Navigation");
             Panel.Toggle("Object Bookmarks", ref o.navigation);
+            using (new EditorGUI.DisabledScope(!o.navigation))
+                Panel.Toggle("Show Bookmark Names", ref o.showBookmarkNames);
             Panel.Toggle("Collapse Button", ref o.collapse);
             Panel.Toggle("Scene Selector", ref o.scenes);
             Panel.Tip("Drag objects onto the toolbar. Click a scene name to switch scenes.");

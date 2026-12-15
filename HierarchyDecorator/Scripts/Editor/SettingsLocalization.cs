@@ -150,6 +150,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Missing Script Warning", new[] { "スクリプト欠落警告", "스크립트 누락 경고", "遺失腳本警告", "缺失脚本提示" } },
             { "Move Down", new[] { "下に移動", "아래로 이동", "向下移動", "下移" } },
             { "Move Up", new[] { "上に移動", "위로 이동", "向上移動", "上移" } },
+            { "Show Bookmark Names", new[] { "ブックマーク名を表示", "즐겨찾기 이름 표시", "顯示收藏名稱", "显示收藏名称" } },
             { "Navigation", new[] { "ナビゲーション", "탐색", "導覽", "导航" } },
             { "Network", new[] { "ネットワーク", "네트워크", "網路", "网络" } },
             { "New Style", new[] { "新規スタイル", "새 스타일", "新增樣式", "新样式" } },
