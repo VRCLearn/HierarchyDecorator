@@ -54,6 +54,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Check the regular expression.", new[] { "正規表現を確認してください。", "정규식을 확인하세요.", "請檢查正規表示式。", "请检查正则表达式。" } },
             { "Choose Project Icon…", new[] { "プロジェクトのアイコンを選択…", "프로젝트 아이콘 선택…", "選擇專案圖示…", "选择项目图标…" } },
             { "Clear Color", new[] { "色をクリア", "색상 지우기", "清除色彩", "清除颜色" } },
+            { "Enable Icon Packs", new[] { "アイコンパックを有効にする", "아이콘 팩 활성화", "啟用圖示補充包", "启用图标补充包" } },
             { "Allow Multiple Windows per Component", new[] { "同じコンポーネントの複数ウィンドウを許可", "같은 컴포넌트에 여러 창 허용", "允許同一元件開啟多個視窗", "允许同一组件打开多个窗口" } },
             { "Windows per Component", new[] { "コンポーネントごとの上限", "컴포넌트당 최대 창 수", "每個元件的視窗上限", "每个组件的窗口上限" } },
             { "Click to Toggle", new[] { "クリックで切替", "클릭으로 전환", "點擊切換狀態", "单击切换启用状态" } },

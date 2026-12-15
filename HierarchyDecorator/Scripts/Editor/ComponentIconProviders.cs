@@ -32,8 +32,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return result;
         }
 
+        internal static bool Enabled => HierarchyPreferences.instance.options.useComponentIconOverrides;
+
         internal static Texture2D Get(Type type)
         {
+            if (!Enabled) return null;
             for (int i = 0; i < Providers.Count; i++)
             {
                 try

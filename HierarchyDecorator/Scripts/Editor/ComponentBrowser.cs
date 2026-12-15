@@ -26,6 +26,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             internal int section;
             internal GUIContent label;
             internal Texture icon;
+            internal bool useOverrides;
         }
 
         private readonly List<Entry> catalog = new List<Entry>();
@@ -318,8 +319,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 policy.Set(entry.key, !visible);
             if (e.type != EventType.Repaint)
                 return;
-            if (entry.icon == null)
+            if (entry.icon == null || entry.useOverrides != ComponentIconProviders.Enabled)
             {
+                entry.useOverrides = ComponentIconProviders.Enabled;
                 entry.icon = entry.type == null ? ComponentStrip.Icon(null) :
                     ComponentIconProviders.Get(entry.type) ?? EditorGUIUtility.ObjectContent(null, entry.type).image
                     ?? EditorGUIUtility.ObjectContent(null, typeof(MonoScript)).image;

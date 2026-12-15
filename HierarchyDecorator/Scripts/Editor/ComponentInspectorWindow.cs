@@ -505,8 +505,17 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 Close();
         }
 
+        private void OnEnable() => HierarchyPreferences.Changed += RefreshTitleIcon;
+
+        private void RefreshTitleIcon()
+        {
+            headerLabel = null;
+            Repaint();
+        }
+
         private void OnDisable()
         {
+            HierarchyPreferences.Changed -= RefreshTitleIcon;
             EditorApplication.update -= ShowMeasured;
             EditorApplication.update -= DiscardMeasurement;
             if (measuringArea != null)

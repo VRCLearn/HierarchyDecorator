@@ -214,6 +214,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Panel.Toggle("Show Component Icons", ref o.components);
             using (new EditorGUI.DisabledScope(!o.components))
             {
+                Panel.Toggle("Enable Icon Packs", ref o.useComponentIconOverrides);
                 Panel.Toggle("Click to Toggle", ref o.componentSwitch);
                 Panel.Toggle("Allow Multiple Windows per Component", ref o.allowMultipleWindows);
                 using (new EditorGUI.DisabledScope(!o.allowMultipleWindows))
