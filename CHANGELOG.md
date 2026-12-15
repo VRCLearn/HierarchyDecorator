@@ -1,26 +1,34 @@
 # Changelog
 
-## Unreleased
+## [2.0.0] - 2026-12-15
 
-- Install VRCIcons automatically through VPM. Other installation methods keep icon packs optional.
+**Upgrading from 1.x** — Unity 2022.3 or newer is required. Configure your preferences again after upgrading. HierarchyDecorator leaves your previous settings file untouched.
 
-- Use Unity icons by default. Optional component icon providers can supply artwork for both Hierarchy rows and the component browser. VRChat and Modular Avatar artwork now lives in the separate VRCIcons package.
+### Installation and icons
 
-- **Upgrading from 1.x:** Use Unity 2022.3 or newer. Configure preferences again after upgrading. The editor leaves your previous settings file untouched.
-- Show active toggles only on hover, hide Transform by default and choose solid or dashed ancestor guides. Row colors now extend behind labels.
-- Share custom colors, the last picker color and project icons between HierarchyDecorator and ProjectDecorator. Removing a palette entry keeps existing decorations.
-- Add a shared UnityDecorator home page in Preferences for language selection, installed versions, per-package update checks, settings shortcuts and the VRCLearn GitHub link.
-- Rebuild the Hierarchy extension around the Unity Editor APIs with object bookmarks, a native search handoff, personal row colors and icons, hover shortcuts, compact component controls and a transferable palette.
-- Use the UnityDecorator preferences layout with separate navigation, appearance and component controls.
-- Store display settings separately from bookmarks, row decorations and palettes under `UserSettings/UnityDecorator/`. Share the language preference with other UnityDecorator tools. Requires Unity 2022.3 or newer.
-- Restore left-side active toggles, swipe filters, Shift-click selection, single-click branch focus and double-click folding across scenes.
-- Add ordered heading styles with literal prefixes or regular expressions, theme-aware typography, customizable stripes and scene highlights.
-- Bring back four tag and layer layouts, name-based colors, multi-object assignment and direct-child layer changes. Recursive changes are opt-in.
-- Show individual component icons by default. Support filtering by category, project script groups, exclusion overrides, optional grouping by component type, native menus and independent missing-script warnings.
-- Browse component types in two columns with a category sidebar. Check a type to show it or uncheck it to exclude it. Search limits bulk changes to matching types.
-- Add preference page discovery for Editor extensions and a header button for restoring defaults.
-- Offer the package under **MIT OR Apache-2.0**.
-- Move settings, language selection and the restore command to **Tools > UnityDecorator > HierarchyDecorator**.
+- Install from the [HierarchyDecorator VPM repository](https://vrclearn.github.io/HierarchyDecorator/) to get [VRCIcons](https://github.com/VRCLearn/VRCIcons) 1.0.0 or later automatically. One repository covers both packages.
+- Install via UnityPackage or Unity Package Manager to use HierarchyDecorator on its own. The Hierarchy and component browser use Unity icons unless an installed provider supplies a matching icon.
+- Component icon packs can register a provider through assembly metadata. The VRChat and Modular Avatar artwork now lives in VRCIcons.
+
+### Hierarchy and navigation
+
+- Bookmark objects and scenes, switch scenes and open Unity search from the Hierarchy toolbar.
+- Apply row colors and custom icons. Configure heading styles with literal prefixes or regular expressions, typography, alternating row colors and scene highlights.
+- Choose solid tree lines or dashed ancestor guides. Row colors extend behind labels.
+- Show active toggles on hover, drag to toggle multiple objects and Shift-click to limit changes to one object. Focus a branch with one click or fold across scenes with a double-click.
+- Choose from four tag and layer layouts, use name-based colors and edit multiple objects together. Recursive layer changes are opt-in.
+
+### Components
+
+- Filter components by category, script group or individual type. Browse two columns of icons and limit bulk changes to search results.
+- Hide Transform by default, optionally group instances of the same component type and keep separate warnings for missing scripts.
+- Toggle components, use native context menus and edit components in floating inspectors.
+
+### Preferences and licensing
+
+- Open **Tools → UnityDecorator → HierarchyDecorator** for settings, language and reset controls. The shared UnityDecorator page includes installed versions and manual update checks.
+- Store preferences separately from bookmarks and decorations in `UserSettings/UnityDecorator/`. Share language, custom swatches, recent colors and custom icons with compatible tools. Removing a swatch preserves applied colors.
+- Choose MIT or Apache-2.0 for this release.
 
 ## Earlier versions
 
