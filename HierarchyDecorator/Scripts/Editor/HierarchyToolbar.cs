@@ -25,6 +25,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly PropertyInfo TreeState = Tree?.PropertyType.GetProperty("treeViewState", Flags);
         private static readonly PropertyInfo Selected = TreeState?.PropertyType.GetProperty("selectedIDs", Flags);
         private static readonly MethodInfo Renaming = Tree?.PropertyType.GetMethod("IsRenaming", Flags);
+        private static readonly PropertyInfo RenameOverlay = TreeState?.PropertyType.GetProperty("renameOverlay", Flags);
+        private static readonly PropertyInfo RenameTarget = RenameOverlay?.PropertyType.GetProperty("userData", Flags);
+        private static readonly PropertyInfo EditField = RenameOverlay?.PropertyType.GetProperty("editFieldRect", Flags);
         private static readonly Dictionary<EditorWindow, HierarchyToolbar> Active = new Dictionary<EditorWindow, HierarchyToolbar>();
         private static readonly List<EditorWindow> Closed = new List<EditorWindow>();
         private static double scan;
@@ -65,6 +68,23 @@ namespace VRCLearn.HierarchyDecorator.Editor
             GUIUtility.keyboardControl != 0 && Tree?.GetValue(window) is object tree &&
             TreeControl?.GetValue(tree) is int control && GUIUtility.keyboardControl == control;
         internal static bool InRename(EditorWindow window) => Tree?.GetValue(window) is object tree && Renaming?.Invoke(tree, null) is true;
+
+        internal static object RenameField(EditorWindow window, GameObject obj)
+        {
+            return Tree?.GetValue(window) is object tree && Renaming?.Invoke(tree, null) is true &&
+                TreeState?.GetValue(tree) is object state && RenameOverlay?.GetValue(state) is object overlay &&
+                HierarchyActions.Id(obj).Equals(RenameTarget?.GetValue(overlay)) ? overlay : null;
+        }
+
+        internal static void LimitRenameField(object overlay, float right)
+        {
+            // Unity paints the native editor after all row callbacks. Keep its input and paint bounds identical.
+            if (EditField?.GetValue(overlay) is Rect field && right > field.xMin && right < field.xMax)
+            {
+                field.xMax = right;
+                EditField.SetValue(overlay, field);
+            }
+        }
 
         private static void Invalidate()
         {

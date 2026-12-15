@@ -82,12 +82,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
             if (row.width <= 1 || (obj.hideFlags & HideFlags.HideInHierarchy) != 0)
                 return;
-            if (EditorGUIUtility.editingTextField && HierarchyToolbar.InRename(window))
-                return;
+            var rename = EditorGUIUtility.editingTextField ? HierarchyToolbar.RenameField(window, obj) : null;
 
             if (e.type == EventType.KeyDown)
             {
-                HierarchyActions.Shortcut(window, obj, row, s);
+                if (rename == null)
+                    HierarchyActions.Shortcut(window, obj, row, s);
                 return;
             }
 
@@ -119,6 +119,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
             if (e.type == EventType.Repaint)
             {
+                // Measure the original label for layout even while Unity draws the editable name.
+                if (rename != null)
+                    Label.text = string.Empty;
                 if (title.ReplacesLabel || s.alternate)
                     Background(row, bounds, obj, title, s.theme, customIcon, window);
                 if (s.decorations || title.rule?.divider == true)
@@ -140,9 +143,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 right = HierarchyDetails.Draw(obj, row, textEnd, right, styled, s);
                 if (s.components && (!styled || s.theme.showIcons) && right >= textEnd + 16)
-                    ComponentStrip.Draw(obj, new Rect(textEnd, row.y, right - textEnd, row.height), s);
+                    right = ComponentStrip.Draw(obj, new Rect(textEnd, row.y, right - textEnd, row.height), s);
             }
-            if (s.decorations && e.type != EventType.Used)
+            if (rename != null && e.type == EventType.Repaint && right < row.xMax - 2)
+                HierarchyToolbar.LimitRenameField(rename, right - 2);
+            if (rename == null && s.decorations && e.type != EventType.Used)
                 GameObjectIconWindow.HandleRowInput(row, obj, window);
         }
 

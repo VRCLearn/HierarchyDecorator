@@ -158,12 +158,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return visible;
         }
 
-        internal static void Draw(GameObject obj, Rect space, HierarchyOptions options)
+        internal static float Draw(GameObject obj, Rect space, HierarchyOptions options)
         {
             const int size = 16;
             int capacity = Mathf.FloorToInt(space.width / size);
             if (capacity < 1 || (Collect(obj, options) == 0 && !missing))
-                return;
+                return space.xMax;
             int shown = Visible(capacity, options.iconLimit);
             Event evt = Event.current;
             var rect = new Rect(space.xMax, space.center.y - 8, size, size);
@@ -207,7 +207,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 else
                     continue;
                 evt.Use();
-                return;
+                return rect.x;
             }
             int remaining = capacity - shown - (missing ? 1 : 0);
             if (shown < count && remaining > 0)
@@ -233,6 +233,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 rect.x -= size;
                 GUI.Label(rect, new GUIContent(Icon(null), Text("Missing Script")), GUIStyle.none);
             }
+            return rect.x;
         }
 
         private static void HideMenu(Group group, ComponentPolicy policy)
