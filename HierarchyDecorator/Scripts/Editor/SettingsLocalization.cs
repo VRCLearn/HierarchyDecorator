@@ -54,6 +54,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Check the regular expression.", new[] { "正規表現を確認してください。", "정규식을 확인하세요.", "請檢查正規表示式。", "请检查正则表达式。" } },
             { "Choose Project Icon…", new[] { "プロジェクトのアイコンを選択…", "프로젝트 아이콘 선택…", "選擇專案圖示…", "选择项目图标…" } },
             { "Clear Color", new[] { "色をクリア", "색상 지우기", "清除色彩", "清除颜色" } },
+            { "Allow Multiple Windows per Component", new[] { "同じコンポーネントの複数ウィンドウを許可", "같은 컴포넌트에 여러 창 허용", "允許同一元件開啟多個視窗", "允许同一组件打开多个窗口" } },
+            { "Windows per Component", new[] { "コンポーネントごとの上限", "컴포넌트당 최대 창 수", "每個元件的視窗上限", "每个组件的窗口上限" } },
             { "Click to Toggle", new[] { "クリックで切替", "클릭으로 전환", "點擊切換狀態", "单击切换启用状态" } },
             { "Click to focus the selected branch. Double-click to collapse all.", new[] { "クリックで選択した枝を表示。ダブルクリックですべて折りたたみます。", "클릭하면 선택한 가지를 펼치고 두 번 클릭하면 모두 접습니다.", "按一下聚焦選取的分支，按兩下全部收合。", "单击聚焦所选分支，双击全部折叠。" } },
             { "Close", new[] { "閉じる", "닫기", "關閉", "关闭" } },

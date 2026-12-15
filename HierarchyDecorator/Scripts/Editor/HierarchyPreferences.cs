@@ -18,6 +18,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         public bool decorations = true;
         public bool components = true;
         public bool componentSwitch = true;
+        public bool allowMultipleWindows = true;
+        public int windowsPerComponent = 3;
         public bool hideTransform = true;
         public ComponentPolicy visibility = new ComponentPolicy();
         public bool mergeSameComponents;

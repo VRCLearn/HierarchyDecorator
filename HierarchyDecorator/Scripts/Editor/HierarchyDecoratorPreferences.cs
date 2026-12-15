@@ -215,6 +215,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             using (new EditorGUI.DisabledScope(!o.components))
             {
                 Panel.Toggle("Click to Toggle", ref o.componentSwitch);
+                Panel.Toggle("Allow Multiple Windows per Component", ref o.allowMultipleWindows);
+                using (new EditorGUI.DisabledScope(!o.allowMultipleWindows))
+                    o.windowsPerComponent = Mathf.Max(2, EditorGUI.DelayedIntField(Panel.Input("Windows per Component"), o.windowsPerComponent));
                 Panel.Toggle("Hide Transform", ref o.hideTransform);
                 Panel.Toggle("Merge Same Components", ref o.mergeSameComponents);
                 Panel.Toggle("Missing Script Warning", ref o.missingScripts);
