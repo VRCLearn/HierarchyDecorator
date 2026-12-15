@@ -26,6 +26,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly Dictionary<Type, string> Labels = new Dictionary<Type, string>();
         private static readonly StringBuilder Summary = new StringBuilder();
         private static readonly GUIContent More = new GUIContent();
+        private static bool darkSkin;
         private static int count;
         private static bool missing;
         private static readonly Action<Rect, UnityEngine.Object, int> ContextMenu =
@@ -49,6 +50,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             if (c == null)
                 return EditorGUIUtility.IconContent("console.warnicon.sml").image;
+            bool dark = EditorGUIUtility.isProSkin;
+            if (darkSkin != dark)
+            {
+                darkSkin = dark;
+                Artwork.Clear();
+            }
             Type type = c.GetType();
             if (Artwork.TryGetValue(type, out var icon) && icon != null)
                 return icon;
