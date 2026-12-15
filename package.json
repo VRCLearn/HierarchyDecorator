@@ -27,7 +27,9 @@
         "url": "https://github.com/VRCLearn/HierarchyDecorator/issues"
     },
     "dependencies": {},
-    "vpmDependencies": {},
+    "vpmDependencies": {
+        "com.vrclearn.vrcicons": ">=1.0.0"
+    },
     "licensesUrl": "https://github.com/VRCLearn/HierarchyDecorator/blob/main/LICENSE.md",
     "changelogUrl": "https://github.com/VRCLearn/HierarchyDecorator/blob/main/CHANGELOG.md",
     "legacyFolders": {

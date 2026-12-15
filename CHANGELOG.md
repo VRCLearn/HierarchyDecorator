@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Install VRCIcons automatically through VPM. Other installation methods keep icon packs optional.
+
 - Use Unity icons by default. Optional component icon providers can supply artwork for both Hierarchy rows and the component browser. VRChat and Modular Avatar artwork now lives in the separate VRCIcons package.
 
 - **Upgrading from 1.x:** Use Unity 2022.3 or newer. Configure preferences again after upgrading. The editor leaves your previous settings file untouched.

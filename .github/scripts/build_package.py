@@ -70,8 +70,10 @@ def encode_json(value: dict) -> bytes:
 
 def staged_manifest(output: Path, download_url: str | None, repository: str | None, revision: str | None) -> dict:
     manifest = json.loads((PACKAGE / "package.json").read_text(encoding="utf-8-sig"))
-    if manifest.get("name") != PACKAGE_ID or manifest.get("vpmDependencies") != {}:
-        raise ValueError("The package must declare its VRCLearn identity with no VPM dependencies.")
+    if manifest.get("name") != PACKAGE_ID or manifest.get("vpmDependencies") != {"com.vrclearn.vrcicons": ">=1.0.0"}:
+        raise ValueError("Expected HierarchyDecorator with VRCIcons >=1.0.0 as its only VPM dependency.")
+    if manifest.get("dependencies") != {}:
+        raise ValueError("HierarchyDecorator must install independently via UPM.")
     if manifest.get("license") != LICENSE_DECLARATION:
         raise ValueError("The package must declare MIT OR Apache-2.0 licensing.")
     if "legacyPackages" in manifest or "legacyFiles" in manifest or "zipSHA256" in manifest:

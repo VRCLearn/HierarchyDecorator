@@ -56,6 +56,8 @@ class DistributionTests(unittest.TestCase):
                     for path in self.package.rglob("*") if path.is_file()}
         result = self.build()
         manifest = json.loads(Path(result["manifest"]).read_bytes())
+        self.assertEqual(manifest["vpmDependencies"], {"com.vrclearn.vrcicons": ">=1.0.0"})
+        self.assertEqual(manifest["dependencies"], {})
         self.assertEqual(manifest["sourceRevision"], "ab" * 20)
         self.assertEqual(manifest["repository"]["revision"], "ab" * 20)
         self.assertNotIn("legacyPackages", manifest)
@@ -117,6 +119,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_rejects_wrong_identity_license_migration_and_stale_download_url(self):
         cases = ({"name": "another.package"}, {"license": "unlicensed"}, {"version": "v1.0.0"},
+                 {"vpmDependencies": {}}, {"dependencies": {"com.vrclearn.vrcicons": "1.0.0"}},
                  {"vpmDependencies": {"com.example.dependency": "1.0.0"}},
                  {"legacyPackages": ["another.package"]},
                  {"legacyPackages": []}, {"legacyFiles": {}}, {"zipSHA256": "a" * 64},
