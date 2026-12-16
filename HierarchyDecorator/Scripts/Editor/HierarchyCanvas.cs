@@ -201,6 +201,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
             if (title.ReplacesLabel)
             {
+                // The row callback reserves the prefab button even on ordinary objects.
+                // Their native label can still extend into that final column.
+                if (!PrefabUtility.IsAnyPrefabInstanceRoot(obj))
+                {
+                    GUIStyle arrow = GUI.skin.GetStyle("ArrowNavigationRight");
+                    area.xMax += arrow.fixedWidth + arrow.margin.horizontal;
+                }
                 EditorGUI.DrawRect(area, paper);
                 if (selected)
                     EditorGUI.DrawRect(area, new Color(0.2f, 0.44f, 0.8f, 0.42f));

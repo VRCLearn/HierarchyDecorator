@@ -172,7 +172,7 @@ namespace HierarchyDecoratorCI
             Node("Fill Light", stage, typeof(Light));
             Node("= Environment");
             Node("- Lighting");
-            Node("+ Audio");
+            var audioHeading = Node("+ Audio");
             var colors = Field(personal, "RowColors");
             Call(colors, "SetColor", rig, (Color)new Color32(103,151,233,255), true);
             Call(colors, "SetColor", wardrobe, (Color)new Color32(130,181,107,255), true);
@@ -377,12 +377,12 @@ namespace HierarchyDecoratorCI
             yield return 0.4f;
             Check(pins.Count == 4 && (GameObject)Call(pins[0],"Resolve") == fx,
                 "Drop accepts a scene object once at the selected gap");
-            Send(EventType.MouseDown, 145);
+            Send(EventType.MouseDown, bar.worldBound.xMax - 23f - 3.5f * 22f);
             Send(EventType.MouseDrag, window.position.width - 24);
             Send(EventType.MouseUp, window.position.width - 24);
             yield return 0.4f;
             Check((GameObject)Call(pins[3],"Resolve") == fx, "Drag pin to end of strip");
-            Click(new Vector2(window.position.width - 45, 9), EventModifiers.None, 2);
+            Click(new Vector2(bar.worldBound.xMax - 23f - 0.5f * 22f, 9), EventModifiers.None, 2);
             yield return 0.4f;
             Check(pins.Count == 3 && fx != null && Selection.activeGameObject == head, "Middle click removes only the pin");
             Click(new Vector2(87, Rows[avatar.GetInstanceID()].center.y - 16));
@@ -461,7 +461,7 @@ namespace HierarchyDecoratorCI
             Click(new Vector2(r.xMax - 10, r.center.y));
             yield return 0.3f;
             Check(spine.GetComponents<BoxCollider>().All(c => c.enabled), "Stacked click reads current state");
-            Click(new Vector2(430 - 23 - 30, 9));
+            Click(new Vector2(bar.worldBound.xMax - 23f - 0.5f * 22f, 9));
             yield return 0.5f;
             Check(Selection.activeGameObject == wardrobe, "Native click reveals bookmarked object");
             r = Rows[wardrobe.GetInstanceID()];
@@ -515,11 +515,24 @@ namespace HierarchyDecoratorCI
             Check(!((int[])Call(tree,"GetExpandedIDs")).Contains(avatar.GetInstanceID()), "Double click collapses branches");
             foreach (var delay in PrefabChecks(tree,bar,overridden))
                 yield return delay;
-            window.position = new Rect(70,80,215,340);
+            window.position = new Rect(70,80,136,340);
             window.Repaint();
             yield return 0.6f;
-            Capture("narrow",window);
-            Click(new Vector2(215 - 23 - 12,9));
+            var narrow = Capture("narrow",window);
+            var audioRow = Rows[audioHeading.GetInstanceID()];
+            int narrowStride = Mathf.RoundToInt(window.position.width * scale);
+            int first = Mathf.CeilToInt(audioRow.xMax * scale);
+            int last = narrowStride - Mathf.CeilToInt(scale);
+            Check(first < last, "The narrow title fixture includes Unity's reserved column");
+            for (int y = Mathf.CeilToInt((audioRow.yMin + 1) * scale);
+                 y < Mathf.FloorToInt((audioRow.yMax - 1) * scale); y++)
+            {
+                int offset = narrow.Length - (y + 1) * narrowStride;
+                for (int x = first; x < last; x++)
+                    if (!narrow[offset + x].Equals(narrow[offset + first - 1]))
+                        throw new InvalidOperationException("Native text leaked past the heading into the reserved column");
+            }
+            Click(new Vector2(bar.worldBound.xMax - 23f - 12f,9));
             yield return 0.5f;
             var list = Resources.FindObjectsOfTypeAll(HD("ObjectBookmarks+Overflow")).OfType<EditorWindow>().FirstOrDefault();
             Check(list != null, "Overflow opens");
