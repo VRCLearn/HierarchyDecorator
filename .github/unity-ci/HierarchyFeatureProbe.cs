@@ -70,6 +70,8 @@ namespace HierarchyDecoratorCI
             Call(picker,"ShowPalette",target,new Vector2(540,120));
             yield return 0.25f;
             var popup = (EditorWindow)picker.GetField("activePalette",Any).GetValue(null);
+            Check(popup != null && EditorWindow.focusedWindow == popup, "Icon palette has focus before hover");
+            popup.SendEvent(new Event { type = EventType.MouseEnterWindow, mousePosition = new Vector2(25,128) });
             popup.SendEvent(new Event { type = EventType.MouseMove, mousePosition = new Vector2(25,128) });
             yield return 0.4f;
             var hover = Call(picker,"GetRowPreview",target);
@@ -81,6 +83,17 @@ namespace HierarchyDecoratorCI
             hover = Call(picker,"GetRowPreview",target);
             Check((bool)Field(hover,"HasColor") && (bool)Field(hover,"ColorRegion") && !(bool)Field(hover,"HasIcon"),
                 "Alt-hover switches from icon preview to region preview");
+            popup.SendEvent(new Event { type = EventType.MouseLeaveWindow });
+            yield return 0.2f;
+            hover = Call(picker,"GetRowPreview",target);
+            Check(!(bool)Field(hover,"HasIcon") && !(bool)Field(hover,"HasColor")
+                && EditorGUIUtility.GetIconForObject(target) == asset, "Leaving the palette clears only the preview");
+            popup.SendEvent(new Event { type = EventType.MouseEnterWindow, alt = true, mousePosition = new Vector2(52,59) });
+            popup.SendEvent(new Event { type = EventType.MouseMove, alt = true, mousePosition = new Vector2(52,59) });
+            yield return 0.35f;
+            hover = Call(picker,"GetRowPreview",target);
+            Check((bool)Field(hover,"HasColor") && (bool)Field(hover,"ColorRegion") && !(bool)Field(hover,"HasIcon"),
+                "Re-entering with Alt previews the color region");
             popup.Close();
             window.Focus();
             yield return 0.25f;
@@ -312,7 +325,7 @@ namespace HierarchyDecoratorCI
         {
             // Use a wide preview so that the hint above the filters stays on one line.
             var previous = preview.position;
-            const int width = 660, firstCategory = 363, row = 19, firstResult = 327, actions = 306;
+            const int width = 660, firstCategory = 430, row = 19, firstResult = 394, actions = 373;
             preview.position = new Rect(80,80,width,720);
             preview.Repaint();
             yield return 0.4f;
@@ -354,7 +367,7 @@ namespace HierarchyDecoratorCI
             ClickIn(preview,width - 28,firstResult);
             yield return 0.25f;
             Check(Rule(right) == true && Rule(left) == false,"Clicking the end of an overridden row toggles only that type");
-            ClickIn(preview,24,322);
+            ClickIn(preview,24,389);
             yield return 0.25f;
             Check(!(bool)Field(Policy(),"unity") && (bool)Field(Policy(),"scripts") &&
                 !Visible(typeof(Camera)), "Unity default is independent from scripts");
@@ -393,7 +406,7 @@ namespace HierarchyDecoratorCI
             yield return 0.25f;
             Check(results.Count == 0 && Rule(hit) == true,"Checking an exclusion removes it from the list");
 
-            ClickIn(preview,48,594);
+            ClickIn(preview,48,661);
             yield return 0.25f;
             var groups = (IList)Field(Policy(),"groups");
             Check(groups.Count == 1 && (int)Field(browser,"section") == names.Length, "New group opens from sidebar");
@@ -401,7 +414,7 @@ namespace HierarchyDecoratorCI
             DragAndDrop.PrepareStartDrag();
             DragAndDrop.objectReferences = new Object[] {script,script};
             foreach (var type in new[] {EventType.DragUpdated,EventType.DragPerform})
-                preview.SendEvent(new Event {type = type,mousePosition = new Vector2(220,340)});
+                preview.SendEvent(new Event {type = type,mousePosition = new Vector2(220,407)});
             yield return 0.25f;
             Check(results.Count == 1 && (Type)Field(results[0],"type") == typeof(ActiveToggleProbe),
                 "Drop adds a script to its group once");
@@ -418,7 +431,7 @@ namespace HierarchyDecoratorCI
             preview.position = new Rect(80,80,width,720);
             preview.Repaint();
             yield return 0.35f;
-            ClickIn(preview,48,594);
+            ClickIn(preview,48,661);
             yield return 0.25f;
             ClickIn(preview,width - 77,actions);
             yield return 0.25f;
