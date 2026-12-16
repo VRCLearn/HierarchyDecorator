@@ -4,6 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-16
+
+### Added
+
+- Show localized keyboard shortcut badges in HierarchyDecorator preferences.
+
+### Changed
+
+- Use UnityDecorator to host the shared preferences page when installed.
+- Keep the HierarchyDecorator commands in a consistent order near the end of the Tools menu.
+
 ## [2.1.0] - 2026-12-16
 
 ### Added
@@ -61,7 +72,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 See the [release notes for published versions](https://github.com/VRCLearn/HierarchyDecorator/releases).
 
-[Unreleased]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.1.0...HEAD
+[Unreleased]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.2.0...HEAD
+[2.2.0]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.0.1...2.1.0
 [2.0.1]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.0.0...2.0.1
 [2.0.0]: https://github.com/VRCLearn/HierarchyDecorator/releases/tag/2.0.0
