@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 - Move a scene object bookmark to the front of the toolbar from its context menu.
 
+### Changed
+
+- Clarify personal colors, scene icon edits and per-component window limits in preferences.
+
 ### Fixed
 
 - Remember the last selected swatch across tools. Undo a color and its recent selection together, or a texture pick and its application together.

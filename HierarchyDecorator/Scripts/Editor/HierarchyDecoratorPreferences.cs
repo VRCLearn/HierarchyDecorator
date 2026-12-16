@@ -106,7 +106,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 Panel.Toggle("Show Bookmark Names", ref o.showBookmarkNames);
             Panel.Toggle("Collapse Button", ref o.collapse);
             Panel.Toggle("Scene Selector", ref o.scenes);
-            Panel.Tip("Drag objects onto the toolbar. Click a scene name to switch scenes.");
+            Panel.Tip("Drag objects to bookmark them. Drag to reorder, middle-click to remove. Click a scene name to switch scenes.");
             Panel.Section("Active State");
             Panel.Toggle("Active Toggles", ref o.active);
             using (new EditorGUI.DisabledScope(!o.active))
@@ -177,7 +177,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Panel.Section("Object Decorations");
             Panel.Toggle("Colors and Icons", ref o.decorations, Text("Alt + Click"));
             if (o.decorations)
-                Panel.Tip("Alt-click a row for colors and icons. Hold Alt when choosing a color to include children.");
+                Panel.Tip("Alt-click a row. Colors are personal. Hold Alt to include children. Icons change the object itself.");
             Panel.Toggle("Minimal Mode", ref o.minimal);
             Panel.Tip("Minimal mode shows details on hovered or selected rows.");
             Panel.Section("Background");
@@ -226,7 +226,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 Panel.Toggle("Click to Toggle", ref o.componentSwitch);
                 Panel.Toggle("Allow Multiple Windows per Component", ref o.allowMultipleWindows);
                 using (new EditorGUI.DisabledScope(!o.allowMultipleWindows))
-                    o.windowsPerComponent = Mathf.Max(2, EditorGUI.DelayedIntField(Panel.Input("Windows per Component"), o.windowsPerComponent));
+                    o.windowsPerComponent = Mathf.Max(2, EditorGUI.DelayedIntField(
+                        Panel.Input("Windows per Component",
+                            "Each tool counts windows separately for each component instance. At the limit, an existing window gets focus."),
+                        o.windowsPerComponent));
                 Panel.Toggle("Hide Transform", ref o.hideTransform);
                 Panel.Toggle("Merge Same Components", ref o.mergeSameComponents);
                 Panel.Toggle("Missing Script Warning", ref o.missingScripts);
