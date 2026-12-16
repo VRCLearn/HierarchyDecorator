@@ -57,6 +57,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
         internal static Color LastColor => State.last;
         internal static void SaveChanges(Color last) => State.save(last);
 
+        // Remember the selection in the same Undo group as its row, folder or node.
+        internal static void Remember(Color? selected, string label)
+        {
+            if (!selected.HasValue || LastColor.Equals(selected.Value)) return;
+            Undo.RegisterCompleteObjectUndo(Owner, label);
+            SaveChanges(selected.Value);
+        }
+
         internal static void AddIcon(string guid, string label)
         {
             if (string.IsNullOrEmpty(guid) || Icons.Contains(guid))

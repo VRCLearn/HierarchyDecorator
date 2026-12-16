@@ -172,13 +172,15 @@ namespace HierarchyDecoratorCI
             object Call(string name, params object[] args) => type.GetMethod(name, flags).Invoke(store, args);
             var objects = SceneManager.GetActiveScene().GetRootGameObjects();
             string Key(GameObject obj) => GlobalObjectId.GetGlobalObjectIdSlow(obj).ToString();
-            string Snapshot() => EditorJsonUtility.ToJson(store) + "\n" + File.ReadAllText(file);
+            Color Last() => (Color)EditorType("SharedPalette").GetProperty("LastColor", flags).GetValue(null);
+            string Snapshot() => EditorJsonUtility.ToJson(store) + "\n" + File.ReadAllText(file) + Last();
             Call("Persist");
             string original = Snapshot();
             EditorType("GameObjectIconWindow").GetMethod("ApplyColor", flags)
                 .Invoke(null, new object[] { objects[0], (Color)new Color32(103, 151, 233, 255), false });
             string colored = Snapshot();
-            Require(colored != original, "Applied row tint before bookmarking");
+            Require(colored != original && Last() == (Color)new Color32(103, 151, 233, 255),
+                "Applied row tint and remembered it before bookmarking");
             Require((bool)Call("InsertBookmarks", new[] { objects[1], objects[0] }, 0), "Bookmark two objects as one action");
             string added = Snapshot();
             Call("MoveBookmark", Key(objects[1]), 2);

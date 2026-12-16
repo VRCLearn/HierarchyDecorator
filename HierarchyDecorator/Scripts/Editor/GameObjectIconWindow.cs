@@ -966,9 +966,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 if (selection is Texture2D texture && IsEditable(target) && IsProjectTexture(texture))
                 {
-                    string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
-                    SharedPalette.AddIcon(guid, SettingsLocalization.Text("Object Icon"));
-                    ApplyIcon(target, texture);
+                    ApplyProjectIcon(target, texture);
                     RequestClose();
                 }
                 else
@@ -998,9 +996,19 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
+        private static void ApplyProjectIcon(GameObject target, Texture2D texture)
+        {
+            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            SharedPalette.AddIcon(guid, SettingsLocalization.Text("Object Icon"));
+            ApplyIcon(target, texture);
+            Undo.CollapseUndoOperations(group);
+        }
+
         private static bool IsProjectTexture(Texture2D texture)
         {
-            if (texture == null)
+            if (texture == null || !AssetDatabase.IsMainAsset(texture))
             {
                 return false;
             }
@@ -1017,6 +1025,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 return;
             }
+            Undo.IncrementCurrentGroup();
+            string label = SettingsLocalization.Text("Row Color");
+            SharedPalette.Remember(color, label);
             ObjectRowColors data = settings.RowColors;
             bool hasColor = data.TryGetColor(target, out Color existing, out bool existingRegion);
             if (hasColor == color.HasValue && (!hasColor || (existing.Equals(color.Value) && existingRegion == colorRegion)))
@@ -1024,8 +1035,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 return;
             }
 
-            Undo.IncrementCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Row Color"));
+            Undo.RegisterCompleteObjectUndo(settings, label);
             data.SetColor(target, color, colorRegion);
             settings.Persist();
             EditorApplication.RepaintHierarchyWindow();

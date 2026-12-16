@@ -105,6 +105,14 @@ namespace HierarchyDecoratorCI
             Check(EditorGUIUtility.GetIconForObject(target) == asset, "Undo restores project icon");
             Undo.PerformRedo();
             Check(EditorGUIUtility.GetIconForObject(target) == null, "Redo clears project icon");
+            Call(picker,"ApplyProjectIcon",target,asset);
+            int IconCount() => ((IList)HD("SharedPalette").GetProperty("Icons", Any).GetValue(null)).Count;
+            Check(IconCount() == 1 && EditorGUIUtility.GetIconForObject(target) == asset, "Texture picker adds and assigns an icon");
+            Undo.PerformUndo();
+            Check(IconCount() == 0 && EditorGUIUtility.GetIconForObject(target) == null, "One Undo reverses the entire texture pick");
+            Undo.PerformRedo();
+            Check(IconCount() == 1 && EditorGUIUtility.GetIconForObject(target) == asset, "One Redo reapplies the texture pick");
+            Undo.PerformUndo();
             var colors = Field(personal,"RowColors");
             object[] entry = { target, default(Color), false };
             var swatch = (Color)((IList)HD("SharedPalette").GetProperty("Colors", Any).GetValue(null))[0];

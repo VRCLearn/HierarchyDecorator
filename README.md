@@ -116,7 +116,7 @@ Display options and component filters are stored in `UserSettings/UnityDecorator
 
 Choose automatic language detection, English, Japanese, Korean, Traditional Chinese or Simplified Chinese. The restore button beside GitHub asks for confirmation, then resets display, input, styles and filters. It preserves personal row colors, bookmarks and palette entries.
 
-HierarchyDecorator and ProjectDecorator share custom swatches, the last picker color and project texture GUIDs in `UserSettings/UnityDecorator/UnityDecorator.Palette.json`. Either package works on its own. Right-click a custom swatch or icon to remove it from both palettes. Applied colors and icons stay in place.
+HierarchyDecorator, ProjectDecorator and AnimationDecorator share custom swatches and the last selected color in `UserSettings/UnityDecorator/UnityDecorator.Palette.json`. HierarchyDecorator and ProjectDecorator also share custom texture GUIDs. Each package works independently. Right-click a custom swatch or icon to remove it from the palette. Applied colors and icons stay in place. Undoing a color change also restores the previous selection.
 
 Row colors and object and scene bookmarks live in `UserSettings/UnityDecorator/HierarchyDecorator.Data.asset`. Restoring preferences leaves this file untouched. Scene bookmarks use scene GUIDs. Keep the UnityDecorator folder and scene metadata when moving a project. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
 
