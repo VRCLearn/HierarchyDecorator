@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Fixed
+
+- Adding, moving, or removing object bookmarks now has its own Undo step. Undo and Redo keep unrelated colors and icons intact.
+
 ## [2.2.0] - 2026-12-16
 
 ### Added

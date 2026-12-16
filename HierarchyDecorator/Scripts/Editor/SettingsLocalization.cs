@@ -181,6 +181,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Prefix", new[] { "接頭辞", "접두사", "前綴", "前缀" } },
             { "Regular Expression", new[] { "正規表現", "정규식", "正規表示式", "正则表达式" } },
             { "Remove", new[] { "削除", "제거", "移除", "移除" } },
+            { "Add Bookmark", new[] { "ブックマークを追加", "즐겨찾기 추가", "新增收藏", "添加收藏" } },
+            { "Move Bookmark", new[] { "ブックマークを移動", "즐겨찾기 이동", "移動收藏", "移动收藏" } },
             { "Remove Bookmark", new[] { "ブックマークを削除", "북마크 삭제", "移除書籤", "取消收藏" } },
             { "Remove Scene Bookmark", new[] { "シーンのブックマークを解除", "씬 즐겨찾기 해제", "取消收藏場景", "取消收藏场景" } },
             { "Remove from Group", new[] { "グループから削除", "그룹에서 제거", "從群組移除", "从分组移除" } },

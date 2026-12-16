@@ -55,10 +55,16 @@ namespace VRCLearn.HierarchyDecorator.Editor
             };
         }
 
+        private void RecordBookmarkChange(string action)
+        {
+            Undo.IncrementCurrentGroup();
+            Undo.RegisterCompleteObjectUndo(this, SettingsLocalization.Text(action));
+        }
+
         internal void ToggleSceneBookmark(string guid)
         {
             bool remove = sceneBookmarks.Contains(guid);
-            Undo.RecordObject(this, SettingsLocalization.Text(remove ? "Remove Scene Bookmark" : "Bookmark Scene"));
+            RecordBookmarkChange(remove ? "Remove Scene Bookmark" : "Bookmark Scene");
             if (remove)
                 sceneBookmarks.Remove(guid);
             else
@@ -78,8 +84,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     continue;
                 var pin = new ObjectPin();
                 pin.UpdateIdentity(target);
-                if (!Contains(pin.key))
-                    pins.Insert(index++, pin);
+                if (Contains(pin.key))
+                    continue;
+                if (index == start)
+                    RecordBookmarkChange("Add Bookmark");
+                pins.Insert(index++, pin);
             }
             if (start == index)
                 return false;
@@ -92,6 +101,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             int old = pins.FindIndex(pin => pin.key == key);
             if (old < 0 || gap < 0 || gap > pins.Count || old == gap || old + 1 == gap)
                 return;
+            RecordBookmarkChange("Move Bookmark");
             var pin = pins[old];
             pins.RemoveAt(old);
             pins.Insert(gap > old ? gap - 1 : gap, pin);
@@ -100,8 +110,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         internal void RemoveBookmark(string key)
         {
-            if (pins.RemoveAll(pin => pin.key == key) > 0)
-                Persist();
+            int index = pins.FindIndex(pin => pin.key == key);
+            if (index < 0)
+                return;
+            RecordBookmarkChange("Remove Bookmark");
+            pins.RemoveAt(index);
+            Persist();
         }
     }
 

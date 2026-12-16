@@ -1024,6 +1024,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 return;
             }
 
+            Undo.IncrementCurrentGroup();
             Undo.RegisterCompleteObjectUndo(settings, SettingsLocalization.Text("Row Color"));
             data.SetColor(target, color, colorRegion);
             settings.Persist();

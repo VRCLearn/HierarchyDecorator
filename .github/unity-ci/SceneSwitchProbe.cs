@@ -53,6 +53,8 @@ namespace HierarchyDecoratorCI
                     Require(EditorSceneManager.SaveScene(fixture, PathFor(name)), "Saved fixture " + name);
                 }
 
+                CheckBookmarkHistory();
+
                 foreach (NewSceneSetup setup in new[] { NewSceneSetup.DefaultGameObjects, NewSceneSetup.EmptyScene })
                 {
                     Scene source = EditorSceneManager.NewScene(setup, NewSceneMode.Single);
@@ -121,6 +123,49 @@ namespace HierarchyDecoratorCI
             Require(!source.IsValid() && SceneManager.GetActiveScene().path == PathFor("B"), "Don't Save replaces dirty " + label + " scene");
             // Use C for the next source, so the following switch to B exercises replacement.
             Switch(SceneManager.GetActiveScene(), "C");
+        }
+
+        private static void CheckBookmarkHistory()
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static |
+                BindingFlags.Instance | BindingFlags.FlattenHierarchy;
+            const string file = "UserSettings/UnityDecorator/HierarchyDecorator.Data.asset";
+            Type EditorType(string name) => Type.GetType("VRCLearn.HierarchyDecorator.Editor." + name +
+                ", VRCLearn.HierarchyDecorator.Editor", true);
+            Type type = EditorType("HierarchyDecoratorData");
+            var store = (UnityEngine.Object)type.GetProperty("instance", flags).GetValue(null);
+            object Call(string name, params object[] args) => type.GetMethod(name, flags).Invoke(store, args);
+            var objects = SceneManager.GetActiveScene().GetRootGameObjects();
+            string Key(GameObject obj) => GlobalObjectId.GetGlobalObjectIdSlow(obj).ToString();
+            string Snapshot() => EditorJsonUtility.ToJson(store) + "\n" + File.ReadAllText(file);
+            Call("Persist");
+            string original = Snapshot();
+            EditorType("GameObjectIconWindow").GetMethod("ApplyColor", flags)
+                .Invoke(null, new object[] { objects[0], (Color)new Color32(103, 151, 233, 255), false });
+            string colored = Snapshot();
+            Require(colored != original, "Applied row tint before bookmarking");
+            Require((bool)Call("InsertBookmarks", new[] { objects[1], objects[0] }, 0), "Bookmark two objects as one action");
+            string added = Snapshot();
+            Call("MoveBookmark", Key(objects[1]), 2);
+            string moved = Snapshot();
+            Call("RemoveBookmark", Key(objects[1]));
+            string removed = Snapshot();
+            Require(added != colored && moved != added && removed != moved, "All history steps change the fixture");
+            Call("RemoveBookmark", Key(objects[1]));
+            Call("MoveBookmark", Key(objects[0]), 0);
+            Call("InsertBookmarks", new[] { objects[0] }, 0);
+            foreach (var state in new[] { moved, added, colored, original })
+            {
+                Undo.PerformUndo();
+                Require(Snapshot() == state, "Undo one edit in memory and on disk");
+            }
+            foreach (var state in new[] { colored, added, moved, removed })
+            {
+                Undo.PerformRedo();
+                Require(Snapshot() == state, "Redo one edit in memory and on disk");
+            }
+            for (int i = 0; i < 4; i++) Undo.PerformUndo();
+            Undo.ClearUndo(store);
         }
 
         private static string PathFor(string name) => Folder + "/" + name + ".unity";
