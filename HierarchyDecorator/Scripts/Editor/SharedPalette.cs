@@ -16,6 +16,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [NonSerialized] private string snapshot;
         [NonSerialized] private string diskContents;
         [NonSerialized] private bool warned;
+        [NonSerialized] private bool retryPending;
 
         [Serializable]
         private sealed class PaletteFile
@@ -119,29 +120,49 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        private void Persist()
+        private void Persist() => WritePalette(true);
+
+        private void RetryWrite()
+        {
+            EditorApplication.delayCall -= RetryWrite;
+            EditorApplication.quitting -= RetryWrite;
+            AssemblyReloadEvents.beforeAssemblyReload -= RetryWrite;
+            retryPending = false;
+            WritePalette(false);
+        }
+
+        private void WritePalette(bool canDefer)
         {
             string json = JsonUtility.ToJson(this);
             if (snapshot == json) return;
-            snapshot = json;
             string temp = Path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
                 File.WriteAllText(temp, json);
-                if (File.Exists(Path))
+                for (int attempt = 0; ; attempt++)
                 {
-                    // A malformed file or a change outside Unity must never be silently overwritten.
-                    if (diskContents == null || File.ReadAllText(Path) != diskContents)
+                    try
                     {
-                        Warn("The palette file changed outside Unity or could not be read.");
-                        return;
+                        if (!ReplacePalette(temp, json)) return;
+                        break;
                     }
-                    File.Replace(temp, Path, null);
+                    catch (IOException) when (attempt < 2 && File.Exists(temp))
+                    {
+                        // A brief Windows file lock can interrupt an otherwise valid replacement.
+                    }
                 }
-                else File.Move(temp, Path);
-                diskContents = json;
+                diskContents = snapshot = json;
                 warned = false;
+            }
+            catch (IOException) when (canDefer)
+            {
+                // Retry the latest state once, without blocking the editor or queuing stale edits.
+                if (retryPending) return;
+                retryPending = true;
+                EditorApplication.delayCall += RetryWrite;
+                EditorApplication.quitting += RetryWrite;
+                AssemblyReloadEvents.beforeAssemblyReload += RetryWrite;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
             {
@@ -152,6 +173,26 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 try { if (File.Exists(temp)) File.Delete(temp); }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Warn(ex.Message); }
             }
+        }
+
+        private bool ReplacePalette(string temp, string json)
+        {
+            if (!File.Exists(Path))
+            {
+                File.Move(temp, Path);
+                return true;
+            }
+
+            string current = File.ReadAllText(Path);
+            if (current == json) return true;
+            // Recheck the original file before every replacement, including retries.
+            if (current != diskContents)
+            {
+                Warn("The palette file changed outside Unity or could not be read.");
+                return false;
+            }
+            File.Replace(temp, Path, null);
+            return true;
         }
 
         private void Warn(string reason)
