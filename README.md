@@ -1,22 +1,57 @@
 # HierarchyDecorator
 
-Find an object, check a component, or switch scenes without leaving the Unity Hierarchy. HierarchyDecorator is an Editor-only tool by VRCLearn. [ProjectDecorator](https://github.com/VRCLearn/ProjectDecorator) uses the same control layout and palette in the Project window. Each package works on its own.
+<a href="https://github.com/VRCLearn/UnityDecorator"><img src="https://raw.githubusercontent.com/VRCLearn/HierarchyDecorator/main/Documentation~/UnityDecorator.svg" align="right" width="84" height="60" alt="UnityDecorator"></a>
 
-## Install
+[![Latest release](https://img.shields.io/github/v/release/VRCLearn/HierarchyDecorator?color=5ac4a3)](https://github.com/VRCLearn/HierarchyDecorator/releases/latest)
+![Unity 2022.3 or newer](https://img.shields.io/badge/Unity-2022.3%2B-555555)
+[![MIT or Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-555555)](LICENSE.md)
+[![Install via VPM](https://img.shields.io/badge/VPM-Install-5ac4a3)](https://vrclearn.github.io/HierarchyDecorator/)
 
-Use Unity **2022.3 or newer**. Install one copy per project.
+Enhance the Unity Hierarchy with component icons, object controls, bookmarks, colors and tree guides.
 
-- For the latest published version, add the [VPM repository](https://vrclearn.github.io/HierarchyDecorator/) to VCC or ALCOMD, or import the UnityPackage from [Releases](https://github.com/VRCLearn/HierarchyDecorator/releases).
-- VPM installs VRCIcons 1.0.0 or later with HierarchyDecorator. The UnityPackage and Unity Package Manager installations work independently of icon packs.
-- For the development version, use **Package Manager → Add package from git URL** with `https://github.com/VRCLearn/HierarchyDecorator.git#main`.
+## Features
 
-## Preferences
+- Bookmark scenes and objects, then jump to them from the Hierarchy toolbar.
+- Color object rows and organize branches with headings and tree guides.
+- Toggle components, edit tags and layers, and open component inspectors in place.
 
-Display options and component filters are stored in `UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset`. If this file is absent, the editor starts with defaults. Configure your display options and component filters in Preferences.
+## Requirements
 
-Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or **UnityDecorator → HierarchyDecorator** in the Preferences window. Select the **UnityDecorator** parent in Preferences to set the shared language, see installed versions, open a tool’s settings or visit VRCLearn on GitHub.
+Unity **2022.3 or newer**. HierarchyDecorator runs only in the Unity Editor. Install one copy per project.
 
-## Navigate
+## Installation
+
+### VPM
+
+Open the [VPM repository](https://vrclearn.github.io/HierarchyDecorator/), add it to VCC or ALCOMD3, then install **HierarchyDecorator**. To add the repository manually, use `https://vrclearn.github.io/HierarchyDecorator/index.json`.
+
+VPM also installs [VRCIcons](https://github.com/VRCLearn/VRCIcons) 1.0.0 or later.
+
+### Unity Package Manager
+
+In Package Manager, choose **Add package from git URL** and enter the URL below. Append `#` and a [release tag](https://github.com/VRCLearn/HierarchyDecorator/releases) to pin a version.
+
+```text
+https://github.com/VRCLearn/HierarchyDecorator.git
+```
+
+For a local checkout, choose **Add package from disk** and select `package.json`.
+
+### UnityPackage
+
+Download the `.unitypackage` from the [latest release](https://github.com/VRCLearn/HierarchyDecorator/releases/latest) and import it into Unity. The files appear under `Assets/VRCLearn/HierarchyDecorator`.
+
+**UPM and UnityPackage** do not install VPM dependencies. This tool works independently of the other Decorator packages and VRCIcons.
+
+## Getting Started
+
+Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or select **UnityDecorator → HierarchyDecorator** in Preferences.
+
+Drag an object onto the Hierarchy toolbar to bookmark it. Alt-click its row to choose a color.
+
+## Usage
+
+### Navigate
 
 - **Drag a scene object onto the top bar** to bookmark it. Drop several objects together or drag a bookmark to reorder. Click to select and ping. Right-click for actions, or middle-click to remove the bookmark. A bookmark never deletes the object.
 - **Narrow window?** Open **»** to filter bookmarks. Objects in closed scenes remain listed. Reopen the scene to make them available again. Save new scenes before closing to give bookmarks persistent identities.
@@ -24,13 +59,13 @@ Open **Tools → UnityDecorator → HierarchyDecorator → Settings** or **Unity
 - **Click the fold button** to show the selected object and its direct children, keeping its ancestors open. Other branches in the same scene fold. This also works in Prefab Mode. **Double-click** to show just the roots of all loaded scenes.
 - **Click a scene name** to search project scenes. Star frequently used scenes to keep them at the top. Choosing a loaded scene activates it. Choosing a new one replaces the source scene and prompts for any unsaved changes there. Other open scenes stay loaded.
 
-## Organize
+### Organize
 
 **Click the object icon** or **Alt-click its row** for the palette. Hover to preview a color, click to apply, or hold Alt while choosing it to include descendants. Nested regions keep their own indentation bands.
 
 Use **+** to add a color or choose a project texture. Export and import custom swatches in **Visual → Palette**. A palette stores color values and texture GUIDs. The destination project must already contain a referenced texture with the same GUID.
 
-### Automatic headings
+#### Automatic headings
 
 Name an object using a prefix and a space. These rules change the displayed label and preserve the object's name.
 
@@ -44,7 +79,7 @@ Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and
 
 **Visual** also controls alternating row colors in both themes, scene highlights and their thickness, and a minimal mode that reveals details on hover or selection. Under **General → Hierarchy**, choose a shared line color and optional horizontal connectors. By default, only ancestor lines are dashed. Clear **Dashed Ancestor Lines** to make all lines solid.
 
-## Edit in place
+### Edit in place
 
 - **Active state** — Click the checkbox or dot on the left. Enable **General → Active State → Show Only on Hover** to show it only while the pointer is over the object row, including its left margin. Shift-click a selected object to apply its new state to the whole selection, including offscreen objects. Shift-click outside the selection to change only that object. By default, dragging changes rows with the starting state and stays within a multiple selection. **General** offers four depth modes and independent switches for those limits. Active controls stay hidden in Prefab Mode.
 - **Tags and layers** — Enable either or both in **General**. Choose the horizontal or vertical order, hide Untagged, and use default, solid or name-based colors. Click a label to change the current selection when multiple objects are selected, or the clicked object otherwise. Layers include direct children by default. Disable that option for just the targets, or explicitly include all descendants.
@@ -63,7 +98,7 @@ Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and
 | Ctrl/Cmd+Shift+E | Collapse all branches |
 | X | Delete with confirmation, when separately enabled |
 
-## Optional component icon packs
+### Optional component icon packs
 
 HierarchyDecorator uses Unity's component icons by default. Install a compatible icon pack to use its icons in both the Hierarchy and the component browser. HierarchyDecorator discovers packs automatically when Unity loads their editor assemblies.
 
@@ -75,7 +110,9 @@ To create a pack, add this assembly attribute to your editor code and replace `E
 
 Implement `public static UnityEngine.Texture2D Get(System.Type type)` on that class. Return an icon for supported types and `null` for all others. HierarchyDecorator checks assemblies in ordinal order by full name and uses the first non-null icon. If no provider supplies one, Unity's icon remains in use. Your pack needs no reference to HierarchyDecorator.
 
-## Personal settings and scene edits
+## Preferences and Data
+
+Display options and component filters are stored in `UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset`. If this file is absent, the editor starts with defaults. Configure your display options and component filters in Preferences.
 
 Choose automatic language detection, English, Japanese, Korean, Traditional Chinese or Simplified Chinese. The restore button beside GitHub asks for confirmation, then resets display, input, styles and filters. It preserves personal row colors, bookmarks and palette entries.
 
@@ -85,6 +122,18 @@ Row colors and object and scene bookmarks live in `UserSettings/UnityDecorator/H
 
 Editor extensions can add preference tabs by implementing `VRCLearn.HierarchyDecorator.Editor.IHierarchySettingsPage` on a concrete class with a public parameterless constructor. Supply a title, sort order and IMGUI drawing method. Extension pages follow the three built-in tabs.
 
+## UnityDecorator Suite
+
+| Package | Purpose |
+| --- | --- |
+| [UnityDecorator](https://github.com/VRCLearn/UnityDecorator) | Suite installation, shared preferences and Scene view MSAA |
+| [AnimationDecorator](https://github.com/VRCLearn/AnimationDecorator) | Animator layers, state labels and node colors |
+| **[HierarchyDecorator](https://github.com/VRCLearn/HierarchyDecorator)** | Hierarchy controls, bookmarks and tree guides |
+| [InspectorDecorator](https://github.com/VRCLearn/InspectorDecorator) | Component tools, bookmarks and Play Mode edits |
+| [ProjectDecorator](https://github.com/VRCLearn/ProjectDecorator) | Folder colors, icons and navigation |
+
+[VRCIcons](https://github.com/VRCLearn/VRCIcons) is a companion icon library for VRChat and Modular Avatar.
+
 ## License
 
-VRCLearn offers HierarchyDecorator under your choice of [MIT](LICENSE-MIT.md) or [Apache-2.0](LICENSE-APACHE.md). See [LICENSE.md](LICENSE.md) for the license declaration and [NOTICE.md](NOTICE.md) for the scope of the grant.
+Choose [MIT](LICENSE-MIT.md) or [Apache-2.0](LICENSE-APACHE.md). See [LICENSE.md](LICENSE.md) for the license declaration and [NOTICE.md](NOTICE.md) for the scope of the grant.
