@@ -175,7 +175,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_release_uses_exact_version_notes_and_rejects_other_tags(self):
         version = self.manifest["version"]
-        release_text = "### Changes\n\n- Replace the former settings layout.\n- Keep custom icons."
+        release_text = "### Changed\n\n- Replace the former settings layout.\n- Keep custom icons."
         (self.package / "CHANGELOG.md").write_text(
             "## Unreleased\n\n- Future work.\n\n## [" + version + "] - 2026-10-19\n\n" +
             release_text + "\n\n## [0.0.1]\n\n- Previous release.\n", encoding="utf-8")
@@ -184,7 +184,7 @@ class DistributionTests(unittest.TestCase):
                 prepare_release.prepare(self.root / "release", tag, builder.REPOSITORY, "ab" * 20)
         prepare_release.prepare(self.root / "release", version, builder.REPOSITORY, "ab" * 20)
         notes = (self.root / "release/release-notes.md").read_text(encoding="utf-8")
-        self.assertEqual(notes, f"HierarchyDecorator {version}\n\n" + release_text + "\n")
+        self.assertEqual(notes, release_text + "\n")
         (self.package / "CHANGELOG.md").write_text("## Unreleased\n\n- Future work.\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Changelog"):
             prepare_release.prepare(self.root / "missing-notes", version, builder.REPOSITORY, "ab" * 20)
