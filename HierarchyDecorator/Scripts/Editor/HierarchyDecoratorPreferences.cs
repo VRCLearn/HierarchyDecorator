@@ -145,9 +145,17 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Panel.Guides(ref o.lines, ref o.lineColor, ref o.dashedAncestors, ref o.horizontal);
             Panel.Section("Shortcuts");
             Panel.Toggle("Hover Shortcuts", ref o.shortcuts);
-            Panel.Tip("A active · F focus · D default parent · Shift+D clear · E expand · Shift+E isolate · Ctrl/Cmd+Shift+E collapse all");
             using (new EditorGUI.DisabledScope(!o.shortcuts))
-                Panel.Toggle("X to Delete with Confirmation", ref o.deleteShortcut);
+            {
+                Panel.Shortcut("Toggle Active State", "A");
+                Panel.Shortcut("Focus Object", "F");
+                Panel.Shortcut("Set Default Parent", "D");
+                Panel.Shortcut("Clear Default Parent", "Shift + D");
+                Panel.Shortcut("Expand or Collapse", "E");
+                Panel.Shortcut("Isolate Branch", "Shift + E");
+                Panel.Shortcut("Collapse All Branches", Application.platform == RuntimePlatform.OSXEditor ? "Cmd + Shift + E" : "Ctrl + Shift + E");
+                Panel.Toggle("Delete with Confirmation", ref o.deleteShortcut, "X");
+            }
         }
 
         private static void Ink(string title, LabelColor label)
@@ -167,7 +175,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             var theme = o.theme;
             Panel.Section("Object Decorations");
-            Panel.Toggle("Colors and Icons", ref o.decorations);
+            Panel.Toggle("Colors and Icons", ref o.decorations, Text("Alt + Click"));
             if (o.decorations)
                 Panel.Tip("Alt-click a row for colors and icons. Hold Alt when choosing a color to include children.");
             Panel.Toggle("Minimal Mode", ref o.minimal);

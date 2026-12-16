@@ -26,7 +26,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private static readonly Dictionary<string, string[]> Translations = new Dictionary<string, string[]>
         {
-            { "A active · F focus · D default parent · Shift+D clear · E expand · Shift+E isolate · Ctrl/Cmd+Shift+E collapse all", new[] { "A 有効化切替 · F 注視 · D 既定の親 · Shift+D 解除 · E 展開 · Shift+E 単独展開 · Ctrl/Cmd+Shift+E すべて折りたたむ", "A 활성화 · F 초점 · D 기본 부모 · Shift+D 해제 · E 펼치기 · Shift+E 단독 펼치기 · Ctrl/Cmd+Shift+E 모두 접기", "A 啟用 · F 聚焦 · D 預設父物件 · Shift+D 清除 · E 展開 · Shift+E 單獨展開 · Ctrl/Cmd+Shift+E 全部收合", "A 切换启用 · F 聚焦 · D 默认父对象 · Shift+D 清除 · E 展开 · Shift+E 单独展开 · Ctrl/Cmd+Shift+E 全部折叠" } },
             { "Accent", new[] { "強調", "강조", "重點", "强调" } },
             { "Active State", new[] { "有効状態", "활성 상태", "啟用狀態", "启用状态" } },
             { "Active Toggles", new[] { "有効化スイッチ", "활성 토글", "啟用開關", "启用开关" } },
@@ -96,6 +95,15 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Font Size", new[] { "フォントサイズ", "글꼴 크기", "字型大小", "字号" } },
             { "Font Style", new[] { "フォントスタイル", "글꼴 스타일", "字型樣式", "字形" } },
             { "General", new[] { "一般", "일반", "一般", "常规" } },
+            { "Alt + Click", new[] { "Alt + クリック", "Alt + 클릭", "Alt + 按一下", "Alt + 单击" } },
+            { "Expand or Collapse", new[] { "展開／折りたたみ", "펼치기 또는 접기", "展開或收合", "展开或折叠" } },
+            { "Isolate Branch", new[] { "対象の枝のみ展開", "선택한 분기만 펼치기", "單獨展開分支", "单独展开分支" } },
+            { "Collapse All Branches", new[] { "すべて折りたたむ", "모두 접기", "全部收合", "全部折叠" } },
+            { "Toggle Active State", new[] { "アクティブ状態を切り替え", "활성 상태 전환", "切換啟用狀態", "切换启用状态" } },
+            { "Focus Object", new[] { "オブジェクトにフォーカス", "오브젝트에 초점 맞추기", "聚焦物件", "聚焦对象" } },
+            { "Set Default Parent", new[] { "既定の親を設定", "기본 부모 설정", "設定預設父物件", "设置默认父对象" } },
+            { "Clear Default Parent", new[] { "既定の親を解除", "기본 부모 해제", "清除預設父物件", "清除默认父对象" } },
+            { "Delete with Confirmation", new[] { "確認後に削除", "확인 후 삭제", "確認後刪除", "确认后删除" } },
             { "Language", new[] { "言語", "언어", "語言", "语言" } },
             { "Restore Defaults", new[] { "既定に戻す", "기본값 복원", "恢復預設", "恢复默认" } },
             { "No settings to reset", new[] { "リセットできる設定はありません", "초기화할 설정이 없습니다", "沒有可重設的設定", "暂无可重置的设置" } },
@@ -228,7 +236,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Use Dots", new[] { "ドットで表示", "점으로 표시", "使用圓點", "使用圆点" } },
             { "Use a capture group for the heading text.", new[] { "見出しの文字をキャプチャグループで指定してください。", "제목 텍스트에 캡처 그룹을 사용하세요.", "請使用擷取群組指定標題文字。", "请用捕获组指定标题文字。" } },
             { "Visual", new[] { "外観", "모양", "外觀", "外观" } },
-            { "X to Delete with Confirmation", new[] { "X で確認後に削除", "X로 확인 후 삭제", "X 確認後刪除", "按 X 确认后删除" } },
             { "Zero means unlimited. Alt-click to inspect, right-click for the component menu, Shift-right-click to hide a type.", new[] { "0 で無制限。Alt クリックで詳細、右クリックでメニュー、Shift 右クリックで種類を非表示にします。", "0은 제한 없음입니다. Alt 클릭으로 검사하고 오른쪽 클릭으로 메뉴를 열며 Shift 오른쪽 클릭으로 유형을 숨깁니다.", "0 表示不限數量。Alt 點擊檢視，右鍵開啟元件選單，Shift 右鍵隱藏類型。", "填 0 不限数量。Alt 单击检查组件，右键打开组件菜单，Shift 右键隐藏类型。" } },
         };
 

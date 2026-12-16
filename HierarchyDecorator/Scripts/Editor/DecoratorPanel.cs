@@ -13,6 +13,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private string[] pages;
         private int page;
         private GUIStyle tab;
+        private GUIStyle keyLabel;
 
         internal Color Accent => accent;
 
@@ -67,12 +68,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
             EditorGUI.DrawRect(new Rect(r.x, r.yMax - 5, r.width, 1), new Color(0.5f, 0.5f, 0.5f, 0.24f));
         }
 
-        internal void Toggle(string label, ref bool value)
+        internal void Toggle(string label, ref bool value, string shortcut = null)
         {
             Rect r = Row(22);
-            var text = SettingsLocalization.Content(label);
             var check = new Rect(r.xMax - 16, r.y + 2, 16, 18);
-            GUI.Label(new Rect(r.x, r.y + 2, Mathf.Max(0, r.width - 20), 18), text);
+            Caption(r, label, shortcut, check.xMin - 9);
             value = EditorGUI.Toggle(check, value);
             if (GUI.enabled && Event.current.type == EventType.MouseDown && Event.current.button == 0 &&
                 r.Contains(Event.current.mousePosition) && !check.Contains(Event.current.mousePosition))
@@ -81,6 +81,30 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 GUI.changed = true;
                 Event.current.Use();
             }
+        }
+
+        private void Caption(Rect row, string label, string shortcut, float right)
+        {
+            var caption = new Rect(row.x, row.y + 2, Mathf.Max(0, row.width - 20), 18);
+            if (shortcut != null)
+            {
+                keyLabel ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter };
+                var key = new GUIContent(shortcut);
+                float width = Mathf.Max(22, Mathf.Ceil(keyLabel.CalcSize(key).x) + 12);
+                var badge = new Rect(right - width, row.y + 3, width, 16);
+                caption.xMax = Mathf.Max(caption.xMin, badge.xMin - 4);
+                EditorGUI.DrawRect(badge, EditorGUIUtility.isProSkin ? new Color(1, 1, 1, 0.08f) : new Color(0, 0, 0, 0.08f));
+                GUI.Label(badge, key, keyLabel);
+            }
+            string text = SettingsLocalization.Text(label);
+            GUI.Label(caption, new GUIContent(text, text));
+        }
+
+
+        internal void Shortcut(string label, string shortcut)
+        {
+            Rect r = Row(22);
+            Caption(r, label, shortcut, r.xMax - 25);
         }
 
         internal void Tip(string message)
