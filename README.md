@@ -118,6 +118,10 @@ Choose automatic language detection, English, Japanese, Korean, Traditional Chin
 
 HierarchyDecorator, ProjectDecorator and AnimationDecorator share custom swatches and the last selected color in `UserSettings/UnityDecorator/UnityDecorator.Palette.json`. HierarchyDecorator and ProjectDecorator also share custom texture GUIDs. Each package works independently. Right-click a custom swatch or icon to remove it from the palette. Applied colors and icons stay in place. Palette edits and the last selected color are saved immediately, outside Unity's Undo history. Undo and Redo affect the color or icon assigned to the object.
 
+> **Mixed versions**
+>
+> HierarchyDecorator 2.2.0, ProjectDecorator 1.2.0 and AnimationDecorator 1.0.0 record the entire palette in Undo. Undoing one of those older steps can also remove swatches or icons added afterward by an updated tool. For predictable Undo behavior, update all installed tools that share the palette before editing it.
+
 Row colors and object and scene bookmarks live in `UserSettings/UnityDecorator/HierarchyDecorator.Data.asset`. Restoring preferences leaves this file untouched. Scene bookmarks use scene GUIDs. Keep the UnityDecorator folder and scene metadata when moving a project. **Changing a Unity object icon, active state, component, tag or layer edits the actual object.** Use Unity Undo to revert changes. The package adds no runtime assembly.
 
 Editor extensions can add preference tabs by implementing `VRCLearn.HierarchyDecorator.Editor.IHierarchySettingsPage` on a concrete class with a public parameterless constructor. Supply a title, sort order and IMGUI drawing method. Extension pages follow the three built-in tabs.

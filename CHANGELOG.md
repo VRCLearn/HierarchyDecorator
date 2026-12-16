@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Changed
 
-- Save shared swatches, custom icons and the last selected color outside Unity’s Undo history. Undo and Redo still apply to colors and icons assigned to objects.
+- Save shared swatches, custom icons and the last selected color outside Unity’s Undo history. Undo and Redo still apply to colors and icons assigned to objects. When mixing versions, undoing a palette edit recorded by a previous release can still restore the entire palette.
 - Clarify personal colors, scene icon edits and per-component window limits in preferences.
 
 ### Fixed
