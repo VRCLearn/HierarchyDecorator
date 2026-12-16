@@ -47,14 +47,15 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 GUI.DrawTexture(new Rect(header.x, header.center.y - 10, 28, 20), mark);
         }
 
-        // Each package is standalone. Elect one page owner in the same order as the sidebar.
+        // Prefer the suite when installed. Standalone tools elect the first tool in sidebar order.
         [SettingsProviderGroup]
         private static SettingsProvider[] Register()
         {
             var pages = TypeCache.GetTypesDerivedFrom<SettingsProvider>()
                 .Where(t => t.Name == nameof(UnityDecoratorHome) &&
                     t.Assembly.GetName().Name.StartsWith("VRCLearn.", StringComparison.Ordinal))
-                .OrderBy(t => t.Assembly.GetName().Name, StringComparer.Ordinal).ToArray();
+                .OrderByDescending(t => t.Assembly.GetName().Name == "VRCLearn.UnityDecorator.Editor")
+                .ThenBy(t => t.Assembly.GetName().Name, StringComparer.Ordinal).ToArray();
             if (pages.Length == 0 || pages[0] != typeof(UnityDecoratorHome))
                 return Array.Empty<SettingsProvider>();
 
