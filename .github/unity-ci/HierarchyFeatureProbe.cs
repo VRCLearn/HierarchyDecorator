@@ -127,6 +127,12 @@ namespace HierarchyDecoratorCI
                 var icons = (IList)shared.GetProperty("Icons", Any).GetValue(null);
                 Check(icons.Count == 1 && (string)icons[0] == guid,"PD and HD share unique project icons");
                 Call(shared,"RemoveIcon",0);
+                Undo.PerformUndo();
+                Check(((IList)pd.GetProperty("Icons",Any).GetValue(null)).Count == 1,
+                    "Undo removing a palette icon does not undo adding it");
+                Undo.PerformRedo();
+                Check(((IList)shared.GetProperty("Icons",Any).GetValue(null)).Count == 0,
+                    "Redo removes the icon from both palettes");
                 Call(folders,"RemovePaletteColor",swatch);
                 var decoration = Call(data,"GetDecoration",folder);
                 Check((bool)Field(decoration,"hasColor") && (bool)Field(decoration,"colorRegion") &&

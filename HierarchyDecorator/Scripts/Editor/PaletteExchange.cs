@@ -56,6 +56,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
             if (icons.Count + colors.Count > 0)
             {
+                Undo.IncrementCurrentGroup();
                 Undo.RegisterCompleteObjectUndo(SharedPalette.Owner, Text("Import Palette"));
                 SharedPalette.Colors.AddRange(colors);
                 SharedPalette.Icons.AddRange(icons);

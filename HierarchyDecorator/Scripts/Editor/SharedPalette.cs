@@ -14,8 +14,18 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [SerializeField] private Color lastColor = new Color32(137, 149, 166, 255);
         [SerializeField] private List<string> icons = new List<string>();
         [NonSerialized] private string snapshot;
+        [NonSerialized] private string diskContents;
+        [NonSerialized] private bool warned;
 
-        // Both standalone packages use one Undo target. Only framework and Unity types cross assemblies.
+        [Serializable]
+        private sealed class PaletteFile
+        {
+            public List<Color> colors = null;
+            public Color lastColor = new Color(float.NaN, float.NaN, float.NaN, float.NaN);
+            public List<string> icons = null;
+        }
+
+        // All participating packages use one Undo target. Only framework and Unity types cross assemblies.
         private static Func<(ScriptableObject owner, List<Color> colors, List<string> icons, Color last, Action<Color> save)> access;
 
         private static (ScriptableObject owner, List<Color> colors, List<string> icons, Color last, Action<Color> save) State
@@ -29,8 +39,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     if (access == null)
                     {
                         var data = instance;
-                        if (File.Exists(Path))
-                            JsonUtility.FromJsonOverwrite(File.ReadAllText(Path), data);
+                        data.ReadPalette();
                         data.snapshot = JsonUtility.ToJson(data);
                         Undo.undoRedoPerformed += data.Persist;
                         Action<Color> save = data.SaveColor;
@@ -52,6 +61,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             if (string.IsNullOrEmpty(guid) || Icons.Contains(guid))
                 return;
+            Undo.IncrementCurrentGroup();
             Undo.RegisterCompleteObjectUndo(Owner, label);
             Icons.Add(guid);
             SaveChanges(LastColor);
@@ -59,6 +69,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         internal static void RemoveIcon(int index)
         {
+            if (index < 0 || index >= Icons.Count) return;
+            Undo.IncrementCurrentGroup();
             Undo.RegisterCompleteObjectUndo(Owner, SettingsLocalization.Text("Remove from Palette"));
             Icons.RemoveAt(index);
             SaveChanges(LastColor);
@@ -70,14 +82,75 @@ namespace VRCLearn.HierarchyDecorator.Editor
             Persist();
         }
 
+        private static bool Valid(Color c) =>
+            float.IsFinite(c.r) && float.IsFinite(c.g) && float.IsFinite(c.b) && float.IsFinite(c.a);
+
+        private void ReadPalette()
+        {
+            try
+            {
+                if (!File.Exists(Path)) return;
+                string text = File.ReadAllText(Path);
+                var data = new PaletteFile();
+                JsonUtility.FromJsonOverwrite(text, data);
+                if (data.colors == null || data.icons == null || !Valid(data.lastColor) ||
+                    data.colors.Exists(c => !Valid(c)) || data.icons.Exists(id => !Guid.TryParseExact(id, "N", out _)))
+                {
+                    Warn("Invalid palette data.");
+                    return;
+                }
+
+                colors = data.colors;
+                icons = data.icons;
+                lastColor = data.lastColor;
+                diskContents = text;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+            {
+                Warn(ex.Message);
+            }
+        }
+
         private void Persist()
         {
             string json = JsonUtility.ToJson(this);
-            if (snapshot == json)
-                return;
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
-            File.WriteAllText(Path, json);
+            if (snapshot == json) return;
             snapshot = json;
+            string temp = Path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path));
+                File.WriteAllText(temp, json);
+                if (File.Exists(Path))
+                {
+                    // A malformed file or a change outside Unity must never be silently overwritten.
+                    if (diskContents == null || File.ReadAllText(Path) != diskContents)
+                    {
+                        Warn("The palette file changed outside Unity or could not be read.");
+                        return;
+                    }
+                    File.Replace(temp, Path, null);
+                }
+                else File.Move(temp, Path);
+                diskContents = json;
+                warned = false;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            {
+                Warn(ex.Message);
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { Warn(ex.Message); }
+            }
+        }
+
+        private void Warn(string reason)
+        {
+            if (warned) return;
+            warned = true;
+            Debug.LogWarning($"UnityDecorator: {Path} — {reason} Palette edits are in memory only. Check the file and reload the project.");
         }
     }
 }
