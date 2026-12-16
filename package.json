@@ -3,23 +3,23 @@
     "displayName": "HierarchyDecorator",
     "version": "2.2.0",
     "unity": "2022.3",
-    "description": "Scene and object bookmarks, component controls, colors and branch guides for the Unity Hierarchy.",
+    "description": "Enhance the Unity Hierarchy with component icons, object controls, bookmarks, colors and tree guides.",
     "localizations": {
         "zh-CN": {
             "displayName": "HierarchyDecorator",
-            "description": "在 Unity 层级窗口收藏场景和对象，控制组件，设置行颜色和树状连线。"
+            "description": "通过组件图标、对象控制、收藏、上色和树状连线增强 Unity 层级窗口。"
         },
         "zh-TW": {
             "displayName": "HierarchyDecorator",
-            "description": "在 Unity 階層視窗收藏場景與物件、控制元件，並設定列色彩與樹狀連線。"
+            "description": "透過元件圖示、物件控制、收藏、上色和樹狀連線增強 Unity 階層視窗。"
         },
         "ja-JP": {
             "displayName": "HierarchyDecorator",
-            "description": "Unity の Hierarchy でシーンやオブジェクトをブックマークし、コンポーネントの操作、行の色分け、ツリーのガイド線の設定ができます。"
+            "description": "コンポーネントアイコン、オブジェクト操作、ブックマーク、色分け、ツリーのガイド線で Unity の Hierarchy ウィンドウを拡張します。"
         },
         "ko-KR": {
             "displayName": "HierarchyDecorator",
-            "description": "Unity 계층 창에서 씬과 오브젝트를 즐겨찾기에 추가하고 컴포넌트를 제어하며 행 색상과 트리 연결선을 설정할 수 있습니다."
+            "description": "컴포넌트 아이콘, 오브젝트 제어, 즐겨찾기, 색상 및 트리 안내선으로 Unity 계층 창을 확장합니다."
         }
     },
     "keywords": [
