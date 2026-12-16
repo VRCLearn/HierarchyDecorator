@@ -212,6 +212,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     }
                     menu.AddSeparator(string.Empty);
                 }
+                menu.AddItem(SettingsLocalization.Content("Move to Front"), false, () => HierarchyDecoratorData.instance.MoveBookmark(entry.key, 0));
                 menu.AddItem(SettingsLocalization.Content("Remove Bookmark"), false, () => HierarchyDecoratorData.instance.RemoveBookmark(entry.key));
                 menu.ShowAsContext();
                 evt.Use();
