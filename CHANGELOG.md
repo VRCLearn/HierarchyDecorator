@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Fixed
 
+- Keep later row colors and scene bookmarks intact when undoing older edits after an additive scene closes.
 - Undo only the affected bookmarks after closing an additive scene, preserving unrelated entries added later.
 - Remember the last selected swatch across tools. Undo a color and its recent selection together, or a texture pick and its application together.
 - Protect the shared palette against corrupt files, external changes and interrupted writes. Keep editing in memory and warn once if it cannot be saved.

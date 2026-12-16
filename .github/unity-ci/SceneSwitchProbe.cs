@@ -202,7 +202,7 @@ namespace HierarchyDecoratorCI
                 Require(Snapshot() == state, "Redo one edit in memory and on disk");
             }
             for (int i = 0; i < 4; i++) Undo.PerformUndo();
-            Undo.ClearUndo(store);
+            Undo.ClearAll();
 
             var saved = objects[0];
             var extra = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
@@ -251,12 +251,17 @@ namespace HierarchyDecoratorCI
             Call("InsertBookmarks", new[] { discardedTarget }, 0);
             EditorSceneManager.CloseScene(discarded, true);
             Require(Pins().Count == 2, "Closing an unsaved scene removes only its temporary bookmark");
-            Undo.ClearUndo(store);
+            Undo.ClearAll();
             string pinnedKey = (string)EditorType("ObjectPin").GetField("key", flags).GetValue(Pins()[0]);
             Call("RemoveBookmark", pinnedKey);
             Call("RemoveBookmark", Key(saved));
 
             // An additive scene can take its own Undo steps with it on close.
+            void Tint(GameObject obj, bool region) => EditorType("GameObjectIconWindow").GetMethod("ApplyColor", flags)
+                .Invoke(null, new object[] { obj, (Color)new Color32(103, 151, 233, 255), region });
+            string firstScene = AssetDatabase.AssetPathToGUID(saved.scene.path);
+            Call("ToggleSceneBookmark", firstScene);
+            Tint(saved, false);
             Call("InsertBookmarks", new[] { saved, objects[1] }, 0);
             Call("MoveBookmark", Key(objects[1]), 0);
             extra = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
@@ -265,6 +270,9 @@ namespace HierarchyDecoratorCI
             Call("InsertBookmarks", new[] { later }, 0);
             Require(EditorSceneManager.SaveScene(extra, PathFor("Later")), "Save later bookmark in another scene");
             string laterKey = Key(later);
+            string laterScene = AssetDatabase.AssetPathToGUID(extra.path);
+            Call("ToggleSceneBookmark", laterScene);
+            Tint(later, true);
             EditorSceneManager.CloseScene(extra, true);
             Undo.PerformUndo();
             Require(Pins().Count == 3 && Target(1) == saved && File.ReadAllText(file).Contains(laterKey),
@@ -272,6 +280,18 @@ namespace HierarchyDecoratorCI
             Undo.PerformUndo();
             Require(Pins().Count == 1 && File.ReadAllText(file).Contains(laterKey),
                 "Undo an earlier addition keeps only the later bookmark");
+            Undo.PerformUndo();
+            string remaining = File.ReadAllText(file);
+            Require(!remaining.Contains(Key(saved)) && remaining.Contains(laterKey) && remaining.Contains("subtree: 1"),
+                "Undo earlier row color preserves later region");
+            Undo.PerformUndo();
+            remaining = File.ReadAllText(file);
+            Require(!remaining.Contains(firstScene) && remaining.Contains(laterScene),
+                "Undo earlier scene bookmark preserves later scene");
+            Undo.PerformRedo();
+            Undo.PerformRedo();
+            Require(File.ReadAllText(file).Contains(Key(saved)) && File.ReadAllText(file).Contains("subtree: 1"),
+                "Redo row color keeps both tints");
             Undo.PerformRedo();
             Undo.PerformRedo();
             Require(Pins().Count == 3 && Target(2) == saved && File.ReadAllText(file).Contains(laterKey),
@@ -279,7 +299,7 @@ namespace HierarchyDecoratorCI
             Call("RemoveBookmark", laterKey);
             Call("RemoveBookmark", Key(objects[1]));
             Call("RemoveBookmark", Key(saved));
-            Undo.ClearUndo(store);
+            Undo.ClearAll();
         }
 
         private static string PathFor(string name) => Folder + "/" + name + ".unity";

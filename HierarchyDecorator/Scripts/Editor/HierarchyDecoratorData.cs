@@ -8,18 +8,50 @@ using UnityEngine;
 
 namespace VRCLearn.HierarchyDecorator.Editor
 {
+    // Closing an additive scene can discard just its own Undo groups. Store the affected
+    // entries in Unity's history so older edits never restore a whole personal data file.
+    internal abstract class PersonalUndo<T> : ScriptableSingleton<T> where T : PersonalUndo<T>
+    {
+        [SerializeField] private string edit;
+        [NonSerialized] private string applied;
+
+        protected void OnEnable()
+        {
+            applied = edit;
+            Undo.undoRedoPerformed += Replay;
+        }
+
+        protected void OnDisable() => Undo.undoRedoPerformed -= Replay;
+
+        protected static void RecordChange(string label, object before, object after)
+        {
+            var step = instance;
+            step.edit = JsonUtility.ToJson(before);
+            Undo.RecordObject(step, label);
+            step.edit = JsonUtility.ToJson(after);
+            Undo.FlushUndoRecordObjects();
+            step.applied = step.edit;
+        }
+
+        private void Replay()
+        {
+            if (edit == applied) return;
+            applied = edit;
+            Apply(edit);
+        }
+
+        protected abstract void Apply(string value);
+    }
+
     [FilePath("UserSettings/UnityDecorator/HierarchyDecorator.Data.asset", FilePathAttribute.Location.ProjectFolder)]
     internal sealed class HierarchyDecoratorData : ScriptableSingleton<HierarchyDecoratorData>
     {
         [SerializeField] internal ObjectRowColors RowColors = new ObjectRowColors();
         [SerializeField] private List<ObjectPin> pins = new List<ObjectPin>();
         [SerializeField] private List<string> sceneBookmarks = new List<string>();
-        [NonSerialized] private string snapshot;
         internal IReadOnlyList<ObjectPin> Pins => pins;
         internal IReadOnlyList<string> SceneBookmarks => sceneBookmarks;
         internal static event Action Changed;
-
-        private void OnEnable() => snapshot = EditorJsonUtility.ToJson(this);
 
         internal void Persist()
         {
@@ -36,7 +68,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 pins = ordered;
             }
-            snapshot = EditorJsonUtility.ToJson(this);
             Changed?.Invoke();
             EditorApplication.RepaintHierarchyWindow();
         }
@@ -44,14 +75,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [InitializeOnLoadMethod]
         private static void Observe()
         {
-            Undo.undoRedoPerformed += () =>
-            {
-                if (instance.snapshot != EditorJsonUtility.ToJson(instance))
-                {
-                    instance.RowColors.OnAfterDeserialize();
-                    instance.Persist();
-                }
-            };
             EditorApplication.hierarchyChanged += RemoveLostPins;
             EditorSceneManager.sceneClosed += _ => RemoveLostPins();
             EditorSceneManager.sceneSaved += scene =>
@@ -76,9 +99,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private bool PruneTemporary() => pins.RemoveAll(pin => pin.IsTemporary && pin.Resolve() == null) != 0;
 
-        // Closing an additive scene can discard its Undo groups while leaving older ones intact.
-        // Give Unity the affected bookmarks and their neighbours, never a snapshot of the toolbar.
-        private sealed class BookmarkUndo : ScriptableSingleton<BookmarkUndo>
+        private sealed class BookmarkUndo : PersonalUndo<BookmarkUndo>
         {
             [Serializable]
             private sealed class Edit
@@ -87,17 +108,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 public ObjectPin left, right;
                 public bool remove, move;
             }
-
-            [SerializeField] private string edit;
-            [NonSerialized] private string applied;
-
-            private void OnEnable()
-            {
-                applied = edit;
-                Undo.undoRedoPerformed += Replay;
-            }
-
-            private void OnDisable() => Undo.undoRedoPerformed -= Replay;
 
             // A negative position denotes absence. The destination gap precedes removal of a moved item.
             internal static void Record(List<ObjectPin> list, ObjectPin[] items, int from, int gap)
@@ -113,21 +123,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     };
                 }
 
-                var step = instance;
                 string label = from < 0 ? "Add Bookmark" : gap < 0 ? "Remove Bookmark" : "Move Bookmark";
                 Undo.IncrementCurrentGroup();
-                // Only this serialized edit participates in native Undo. The live list may have newer entries.
-                step.edit = JsonUtility.ToJson(At(from, items.Length));
-                Undo.RecordObject(step, SettingsLocalization.Text(label));
-                step.edit = JsonUtility.ToJson(At(gap, 0));
-                Undo.FlushUndoRecordObjects();
-                step.applied = step.edit;
+                RecordChange(SettingsLocalization.Text(label), At(from, items.Length), At(gap, 0));
             }
 
-            private void Replay()
+            protected override void Apply(string edit)
             {
-                if (edit == applied) return;
-                applied = edit;
                 var change = JsonUtility.FromJson<Edit>(edit);
                 if (change?.items == null) return;
                 var store = HierarchyDecoratorData.instance;
@@ -168,16 +170,43 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
+        private sealed class SceneUndo : PersonalUndo<SceneUndo>
+        {
+            [Serializable]
+            private struct Edit
+            {
+                public string guid;
+                public int index;
+            }
+
+            internal static void Record(string guid, int before, int after)
+            {
+                string label = SettingsLocalization.Text(after < 0 ? "Remove Scene Bookmark" : "Bookmark Scene");
+                RecordChange(label, new Edit { guid = guid, index = before }, new Edit { guid = guid, index = after });
+            }
+
+            protected override void Apply(string value)
+            {
+                var edit = JsonUtility.FromJson<Edit>(value);
+                HierarchyDecoratorData.instance.SetSceneBookmark(edit.guid, edit.index);
+            }
+        }
+
         internal void ToggleSceneBookmark(string guid)
         {
-            bool remove = sceneBookmarks.Contains(guid);
+            int before = sceneBookmarks.IndexOf(guid);
+            int after = before < 0 ? sceneBookmarks.Count : -1;
             Undo.IncrementCurrentGroup();
-            Undo.RecordObject(this, SettingsLocalization.Text(remove ? "Remove Scene Bookmark" : "Bookmark Scene"));
-            if (remove)
+            SceneUndo.Record(guid, before, after);
+            SetSceneBookmark(guid, after);
+        }
+
+        private void SetSceneBookmark(string guid, int index)
+        {
+            if (index < 0)
                 sceneBookmarks.Remove(guid);
-            else
-                sceneBookmarks.Add(guid);
-            Undo.FlushUndoRecordObjects();
+            else if (!sceneBookmarks.Contains(guid))
+                sceneBookmarks.Insert(Math.Min(index, sceneBookmarks.Count), guid);
             Persist();
         }
 

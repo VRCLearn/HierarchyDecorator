@@ -147,30 +147,50 @@ namespace VRCLearn.HierarchyDecorator.Editor
             return mark != null && mark.colored;
         }
 
-        private Mark Edit(GameObject obj)
+        private sealed class ColorUndo : PersonalUndo<ColorUndo>
         {
-            var mark = Find(obj);
-            if (mark != null)
-                return mark;
-            mark = new Mark { key = Identity(obj) };
-            marks.Add(mark);
-            index = null;
-            return mark;
-        }
+            internal static void Record(Mark before, Mark after)
+            {
+                RecordChange(SettingsLocalization.Text("Row Color"), before, after);
+            }
 
-        private void Compact()
-        {
-            marks.RemoveAll(m => !m.colored);
-            index = null;
+            protected override void Apply(string value)
+            {
+                var mark = JsonUtility.FromJson<Mark>(value);
+                if (mark.key.StartsWith(Session, StringComparison.Ordinal))
+                {
+                    var target = ResolveTemporary(mark.key);
+                    if (target == null) return;
+                    mark.key = Identity(target);
+                }
+                var store = HierarchyDecoratorData.instance;
+                store.RowColors.Assign(mark);
+                store.Persist();
+            }
         }
 
         internal void SetColor(GameObject obj, Color? color, bool subtree)
         {
-            var mark = Edit(obj);
-            mark.colored = color.HasValue;
-            mark.tint = color.GetValueOrDefault();
-            mark.subtree = mark.colored && subtree;
-            Compact();
+            string key = Identity(obj);
+            var mark = new Mark
+            {
+                key = key, colored = color.HasValue, tint = color.GetValueOrDefault(),
+                subtree = color.HasValue && subtree
+            };
+            ColorUndo.Record(FindKey(key) ?? new Mark { key = key }, mark);
+            Assign(mark);
+        }
+
+        private void Assign(Mark mark)
+        {
+            int position = marks.FindIndex(item => item.key == mark.key);
+            if (!mark.colored)
+            {
+                if (position >= 0) marks.RemoveAt(position);
+            }
+            else if (position >= 0) marks[position] = mark;
+            else marks.Add(mark);
+            index = null;
         }
 
         public void OnBeforeSerialize() { }
