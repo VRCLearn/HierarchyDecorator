@@ -45,7 +45,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (Application.isBatchMode || Windows == null || Find == null)
                 return;
             EditorApplication.update += Tick;
-            Selection.selectionChanged += Invalidate;
+            Selection.selectionChanged += RepaintBookmarks;
             EditorApplication.hierarchyChanged += Invalidate;
             EditorApplication.projectChanged += Invalidate;
             HierarchyPreferences.Changed += Invalidate;
@@ -93,6 +93,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 field.xMax = right;
                 EditField.SetValue(overlay, field);
             }
+        }
+
+        private static void RepaintBookmarks()
+        {
+            foreach (var entry in Active.Values)
+                entry.bar.MarkDirtyRepaint();
         }
 
         private static void Invalidate()

@@ -26,6 +26,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly Dictionary<Type, string> Labels = new Dictionary<Type, string>();
         private static readonly StringBuilder Summary = new StringBuilder();
         private static readonly GUIContent More = new GUIContent();
+        private static readonly Dictionary<int, string> Counts = new Dictionary<int, string>();
+        private static readonly GUIContent Missing = new GUIContent();
         private static bool darkSkin;
         private static bool useOverrides;
         private static int count;
@@ -219,7 +221,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 var extra = new Rect(rect.x - width, rect.y, width, size);
                 if (evt.type == EventType.Repaint)
                 {
-                    More.text = "+" + (count - shown);
+                    int hidden = count - shown;
+                    if (!Counts.TryGetValue(hidden, out string text))
+                        Counts[hidden] = text = "+" + hidden;
+                    More.text = text;
                     More.tooltip = extra.Contains(evt.mousePosition) ? Describe(shown, count) : "";
                     GUI.Label(extra, More, EditorStyles.centeredGreyMiniLabel);
                     EditorGUIUtility.AddCursorRect(extra, MouseCursor.Link);
@@ -234,7 +239,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (missing && evt.type == EventType.Repaint)
             {
                 rect.x -= size;
-                GUI.Label(rect, new GUIContent(Icon(null), Text("Missing Script")), GUIStyle.none);
+                Missing.image = Icon(null);
+                Missing.tooltip = Text("Missing Script");
+                GUI.Label(rect, Missing, GUIStyle.none);
             }
             return rect.x;
         }
