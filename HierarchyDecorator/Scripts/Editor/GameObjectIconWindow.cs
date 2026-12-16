@@ -30,6 +30,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static readonly Dictionary<Texture2D, ArtworkMetrics> ArtworkCache = new Dictionary<Texture2D, ArtworkMetrics>();
         private static GameObjectIconWindow activePalette;
         private static GameObject pressedPaletteTarget;
+        private static EditorWindow pressedPaletteWindow;
+        private static bool pressedWithAlt;
 
         private static readonly Color[] RowColors =
         {
@@ -103,6 +105,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private Rect removeMenuRect;
         private bool pressingRemoveOption;
 
+        internal static void CancelRowPress()
+        {
+            pressedPaletteTarget = null;
+            pressedPaletteWindow = null;
+            pressedWithAlt = false;
+        }
+
         internal static void HandleRowInput(Rect row, GameObject target, EditorWindow hierarchy)
         {
             Event evt = Event.current;
@@ -129,17 +138,21 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (evt.type == EventType.MouseDown && evt.button == 0 && !selectionModifier && insideClickArea)
             {
                 pressedPaletteTarget = target;
+                pressedPaletteWindow = hierarchy;
+                pressedWithAlt = evt.alt;
                 evt.Use();
                 return;
             }
 
-            if (evt.rawType != EventType.MouseUp || evt.button != 0 || pressedPaletteTarget != target)
+            if (evt.rawType != EventType.MouseUp || evt.button != 0 ||
+                pressedPaletteWindow != hierarchy || pressedPaletteTarget != target)
             {
                 return;
             }
 
-            pressedPaletteTarget = null;
-            if (evt.type != EventType.MouseUp || selectionModifier || !insideClickArea)
+            bool sameModifiers = pressedWithAlt == evt.alt;
+            CancelRowPress();
+            if (evt.type != EventType.MouseUp || !sameModifiers || selectionModifier || !insideClickArea)
             {
                 return;
             }

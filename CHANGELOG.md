@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Fixed
 
+- Cancel Alt-drag gestures without opening the palette when the pointer returns to the original object.
 - Refresh titles, versions, tabs and shortcut labels when switching editor themes.
 - Cancel a bookmark press with Escape even before dragging. Middle-click a bookmark in the overflow list to remove it without affecting its target.
 - Keep later row colors and scene bookmarks intact when undoing older edits after an additive scene closes.

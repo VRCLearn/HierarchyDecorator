@@ -57,6 +57,10 @@ namespace VRCLearn.HierarchyDecorator.Editor
 #endif
         {
             Event e = Event.current;
+            if (e.type == EventType.MouseDown || e.rawType == EventType.MouseDrag ||
+                e.rawType == EventType.MouseLeaveWindow || e.rawType == EventType.Ignore ||
+                (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape))
+                GameObjectIconWindow.CancelRowPress();
             if (e.rawType == EventType.MouseUp || e.type == EventType.Ignore)
                 HierarchyActions.EndSwipe();
             if (e.type != EventType.Repaint && e.type != EventType.MouseDown && e.type != EventType.MouseDrag &&

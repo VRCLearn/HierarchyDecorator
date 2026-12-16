@@ -473,7 +473,16 @@ namespace HierarchyDecoratorCI
             yield return 0.5f;
             Check(Selection.activeGameObject == wardrobe, "Native click reveals bookmarked object");
             r = Rows[wardrobe.GetInstanceID()];
-            Click(new Vector2(r.x+38, r.center.y), EventModifiers.Alt);
+            var palettePoint = new Vector2(r.x + 38, r.center.y);
+            foreach (var type in new[] { EventType.MouseDown, EventType.MouseDrag, EventType.MouseUp })
+                window.SendEvent(new Event
+                {
+                    type = type, button = 0, modifiers = EventModifiers.Alt,
+                    mousePosition = palettePoint + (type == EventType.MouseDrag ? new Vector2(12, 0) : Vector2.zero)
+                });
+            yield return 0.3f;
+            Check(!Resources.FindObjectsOfTypeAll(HD("GameObjectIconWindow")).Any(), "Alt-drag returning to the same row does not open the palette");
+            Click(palettePoint, EventModifiers.Alt);
             yield return 0.5f;
             var popup = Resources.FindObjectsOfTypeAll(HD("GameObjectIconWindow")).OfType<EditorWindow>().FirstOrDefault();
             Check(popup != null, "Alt-click palette");
