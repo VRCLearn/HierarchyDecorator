@@ -259,6 +259,11 @@ namespace HierarchyDecoratorCI
             // An additive scene can take its own Undo steps with it on close.
             void Tint(GameObject obj, bool region) => EditorType("GameObjectIconWindow").GetMethod("ApplyColor", flags)
                 .Invoke(null, new object[] { obj, (Color)new Color32(103, 151, 233, 255), region });
+            Type palette = EditorType("GameObjectIconWindow");
+            var swatches = (List<Color>)EditorType("SharedPalette").GetProperty("Colors", flags).GetValue(null);
+            Color32 earlierColor = new Color32(6, 24, 107, 255);
+            Color32 laterColor = new Color32(37, 53, 118, 255);
+            palette.GetMethod("AddPaletteColor", flags).Invoke(null, new object[] { earlierColor });
             string firstScene = AssetDatabase.AssetPathToGUID(saved.scene.path);
             Call("ToggleSceneBookmark", firstScene);
             Tint(saved, false);
@@ -273,6 +278,8 @@ namespace HierarchyDecoratorCI
             string laterScene = AssetDatabase.AssetPathToGUID(extra.path);
             Call("ToggleSceneBookmark", laterScene);
             Tint(later, true);
+            var other = Type.GetType("VRCLearn.ProjectDecorator.Editor.FolderDecorationPopup, VRCLearn.ProjectDecorator.Editor");
+            (other ?? palette).GetMethod("AddPaletteColor", flags).Invoke(null, new object[] { laterColor });
             EditorSceneManager.CloseScene(extra, true);
             Undo.PerformUndo();
             Require(Pins().Count == 3 && Target(1) == saved && File.ReadAllText(file).Contains(laterKey),
@@ -288,6 +295,12 @@ namespace HierarchyDecoratorCI
             remaining = File.ReadAllText(file);
             Require(!remaining.Contains(firstScene) && remaining.Contains(laterScene),
                 "Undo earlier scene bookmark preserves later scene");
+            Undo.PerformUndo();
+            Require(!swatches.Contains(earlierColor) && swatches.Contains(laterColor) && Last().Equals((Color)laterColor),
+                "Undo earlier swatch keeps later swatch and selection");
+            Undo.PerformRedo();
+            Require(swatches.Contains(earlierColor) && swatches.Contains(laterColor) && Last().Equals((Color)laterColor),
+                "Redo earlier swatch preserves the newer selection");
             Undo.PerformRedo();
             Undo.PerformRedo();
             Require(File.ReadAllText(file).Contains(Key(saved)) && File.ReadAllText(file).Contains("subtree: 1"),
@@ -296,6 +309,9 @@ namespace HierarchyDecoratorCI
             Undo.PerformRedo();
             Require(Pins().Count == 3 && Target(2) == saved && File.ReadAllText(file).Contains(laterKey),
                 "Redo earlier edits keeps the later bookmark at the front");
+            Require(Last().Equals((Color)laterColor), "Redo older colors preserves later selection");
+            palette.GetMethod("RemovePaletteColor", flags).Invoke(null, new object[] { (Color)earlierColor });
+            palette.GetMethod("RemovePaletteColor", flags).Invoke(null, new object[] { (Color)laterColor });
             Call("RemoveBookmark", laterKey);
             Call("RemoveBookmark", Key(objects[1]));
             Call("RemoveBookmark", Key(saved));
