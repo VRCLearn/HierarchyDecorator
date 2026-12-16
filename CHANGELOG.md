@@ -1,6 +1,27 @@
 # Changelog
 
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [2.1.0] - 2026-12-16
+
+### Added
+
+- Set the maximum number of open Inspector windows separately for each component type.
+- Enable or disable component icon packs independently in Hierarchy preferences.
+
+### Changed
+
+- Show bookmarks as icons by default and display the assigned background colors of bookmarked objects.
+
+### Fixed
+
+- Extend row colors through Unity's foldout column.
+
 ## [2.0.1] - 2026-12-15
+
+### Fixed
 
 - Keep Hierarchy decorations visible while renaming an object. The native name field leaves room for the same component icons and details that were visible before editing.
 - Open the color and icon palette beside the Hierarchy window, aligned with the selected row.
@@ -39,3 +60,8 @@
 ## Earlier versions
 
 See the [release notes for published versions](https://github.com/VRCLearn/HierarchyDecorator/releases).
+
+[Unreleased]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.1.0...HEAD
+[2.1.0]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.0.1...2.1.0
+[2.0.1]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.0.0...2.0.1
+[2.0.0]: https://github.com/VRCLearn/HierarchyDecorator/releases/tag/2.0.0
