@@ -12,9 +12,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private const string Name = "HierarchyDecorator";
         private const string Root = "Tools/UnityDecorator/" + Name + "/";
         private const string Path = "UnityDecorator/" + Name;
-        // Unity may derive the parent priority from any child. Reserve 10–29 for
-        // Hierarchy, 30–49 for Inspector, 50–69 for Project and 70–89 for Animation.
-        private const int Order = 11;
+        // Unity can take the parent priority from any child. Keep three consecutive
+        // slots per tool in a high range so independently installed tools stay ordered.
+        private const int Order = 100003;
         private static readonly DecoratorPanel Panel = new DecoratorPanel(Name,
             UnityDecoratorHome.Hierarchy, "General", "Visual", "Components");
 
@@ -228,7 +228,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        [MenuItem(Root + "Restore Default Settings…", false, Order + 7)]
+        [MenuItem(Root + "Restore Default Settings…", false, Order + 2)]
         private static void Restore()
         {
             if (EditorUtility.DisplayDialog(Text("Restore Default Settings"), Text("Restore the default Hierarchy settings?"),
@@ -239,15 +239,15 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private const string Locale = Root + "Language/";
         [MenuItem(Locale + "Auto", false, Order + 1)]
         private static void Auto() => Language = SettingsLanguage.Auto;
-        [MenuItem(Locale + "English", false, Order + 2)]
+        [MenuItem(Locale + "English", false, Order + 1)]
         private static void English() => Language = SettingsLanguage.English;
-        [MenuItem(Locale + "日本語", false, Order + 3)]
+        [MenuItem(Locale + "日本語", false, Order + 1)]
         private static void Japanese() => Language = SettingsLanguage.Japanese;
-        [MenuItem(Locale + "한국어", false, Order + 4)]
+        [MenuItem(Locale + "한국어", false, Order + 1)]
         private static void Korean() => Language = SettingsLanguage.Korean;
-        [MenuItem(Locale + "繁體中文", false, Order + 5)]
+        [MenuItem(Locale + "繁體中文", false, Order + 1)]
         private static void Traditional() => Language = SettingsLanguage.TraditionalChinese;
-        [MenuItem(Locale + "简体中文", false, Order + 6)]
+        [MenuItem(Locale + "简体中文", false, Order + 1)]
         private static void Simplified() => Language = SettingsLanguage.SimplifiedChinese;
 
         [MenuItem(Locale + "Auto", true)]
