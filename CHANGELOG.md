@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-17
+
 ### Added
 
 - Move a scene object bookmark to the front of the toolbar from its context menu.
@@ -94,7 +96,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 See the [release notes for published versions](https://github.com/VRCLearn/HierarchyDecorator/releases).
 
-[Unreleased]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.2.0...HEAD
+[Unreleased]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.3.0...HEAD
+[2.3.0]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.2.0...2.3.0
 [2.2.0]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.0.1...2.1.0
 [2.0.1]: https://github.com/VRCLearn/HierarchyDecorator/compare/2.0.0...2.0.1
