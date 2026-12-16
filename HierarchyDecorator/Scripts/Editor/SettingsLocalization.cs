@@ -192,7 +192,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             { "Reset All", new[] { "すべて既定", "모두 초기화", "全部重設", "全部重置" } },
             { "Restore", new[] { "元に戻す", "복원", "恢復", "恢复" } },
             { "Restore Default Settings", new[] { "既定の設定に戻す", "기본 설정 복원", "恢復預設設定", "恢复默认设置" } },
-            { "Restore the default Hierarchy settings?", new[] { "ヒエラルキーの設定を初期値に戻しますか？", "계층 설정을 기본값으로 복원할까요?", "恢復預設階層設定？", "恢复默认层级设置？" } },
+            { "Restore the default settings for {0}? Your data, language and other tools’ settings will be kept.", new[] { "{0} の設定を既定に戻しますか？データ、言語、他のツールの設定は保持されます。", "{0} 설정을 기본값으로 복원할까요? 데이터, 언어 및 다른 도구의 설정은 유지됩니다.", "要恢復 {0} 的預設設定嗎？將保留個人資料、語言和其他工具的設定。", "要恢复 {0} 的默认设置吗？将保留个人数据、语言和其他工具的设置。" } },
             { "Reveal Object", new[] { "オブジェクトを表示", "오브젝트 표시", "定位物件", "定位对象" } },
             { "Row Color", new[] { "行の色", "행 색상", "列色彩", "行颜色" } },
             { "Same Depth", new[] { "同じ階層", "같은 깊이", "同層", "同层" } },

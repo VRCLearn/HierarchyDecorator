@@ -63,7 +63,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private void OnEnable() => snapshot = EditorJsonUtility.ToJson(this);
         internal void RestoreDefaults()
         {
-            Undo.RegisterCompleteObjectUndo(this, SettingsLocalization.Text("Restore Default Settings"));
+            Undo.IncrementCurrentGroup();
+            Undo.RecordObject(this, SettingsLocalization.Text("Restore Default Settings"));
             options = new HierarchyOptions();
             Persist();
         }

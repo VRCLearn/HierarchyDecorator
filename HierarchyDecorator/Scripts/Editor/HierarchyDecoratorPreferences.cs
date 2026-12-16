@@ -239,8 +239,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [MenuItem(Root + "Restore Default Settings…", false, Order + 2)]
         private static void Restore()
         {
-            if (EditorUtility.DisplayDialog(Text("Restore Default Settings"), Text("Restore the default Hierarchy settings?"),
-                Text("Restore"), Text("Cancel")))
+            if (EditorUtility.DisplayDialog(Text("Restore Default Settings"),
+                    string.Format(Text("Restore the default settings for {0}? Your data, language and other tools’ settings will be kept."), Name),
+                    Text("Restore"), Text("Cancel")))
                 HierarchyPreferences.instance.RestoreDefaults();
         }
 

@@ -26,6 +26,40 @@ namespace HierarchyDecoratorCI
             public string[] checks;
         }
 
+        private static void CheckPreferenceReset()
+        {
+            const string file = "UserSettings/UnityDecorator/HierarchyDecorator.Settings.asset";
+            var type = Type.GetType("VRCLearn.HierarchyDecorator.Editor.HierarchyPreferences, VRCLearn.HierarchyDecorator.Editor", true);
+            var prefs = (UnityEngine.Object)type.GetProperty("instance",
+                BindingFlags.Static | BindingFlags.Public | BindingFlags.FlattenHierarchy).GetValue(null);
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            string original = EditorJsonUtility.ToJson(prefs);
+            try
+            {
+                using (var serialized = new SerializedObject(prefs))
+                {
+                    serialized.FindProperty("options.navigation").boolValue = false;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                type.GetMethod("Persist", flags).Invoke(prefs, null);
+                string custom = File.ReadAllText(file);
+                type.GetMethod("RestoreDefaults", flags).Invoke(prefs, null);
+                Undo.FlushUndoRecordObjects();
+                string reset = File.ReadAllText(file);
+                Require(custom != reset, "Restore preferences changes navigation");
+                Undo.PerformUndo();
+                Require(File.ReadAllText(file) == custom, "Undo preferences reset persists to disk");
+                Undo.PerformRedo();
+                Require(File.ReadAllText(file) == reset, "Redo preferences reset persists to disk");
+            }
+            finally
+            {
+                Undo.ClearUndo(prefs);
+                EditorJsonUtility.FromJsonOverwrite(original, prefs);
+                type.GetMethod("Persist", flags).Invoke(prefs, null);
+            }
+        }
+
         public static void Run()
         {
             if (!File.Exists(Path.Combine(Application.dataPath, "../ProjectSettings/SceneSwitchProbe.enabled")))
@@ -46,6 +80,7 @@ namespace HierarchyDecoratorCI
             Exception failure = null;
             try
             {
+                CheckPreferenceReset();
                 if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "SceneSwitchFixture");
                 foreach (string name in new[] { "A", "B", "C" })
                 {
