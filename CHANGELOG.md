@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Fixed
 
+- Keep unsaved scene bookmarks in toolbar order and Undo history without writing temporary entries to disk. Saving the scene makes them permanent in place.
 - Undo and redo preference changes and resets independently of other edits. Restored preferences are saved to disk.
 - Cover the full native label on narrow heading rows without hiding prefab buttons.
 - Adding, moving, or removing object bookmarks now has its own Undo step. Undo and Redo keep unrelated colors and icons intact.

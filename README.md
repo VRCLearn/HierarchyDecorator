@@ -54,7 +54,7 @@ Drag an object onto the Hierarchy toolbar to bookmark it. Alt-click its row to c
 ### Navigate
 
 - **Drag a scene object onto the top bar** to bookmark it. Drop several objects together or drag a bookmark to reorder. Click to select and ping. Right-click for actions, or middle-click to remove the bookmark. A bookmark never deletes the object.
-- **Narrow window?** Open **»** to filter bookmarks. Objects in closed scenes remain listed. Reopen the scene to make them available again. Save new scenes before closing to give bookmarks persistent identities.
+- **Narrow window?** Open **»** to filter bookmarks. Objects in closed scenes remain listed. Reopen the scene to make them available again. Bookmarks in an untitled scene stay off disk until the first save, retaining their position. Closing an unsaved scene discards its temporary bookmarks.
 - **Click the magnifier** to use the native Hierarchy search. Press Escape to return to the toolbar. The native Create control stays on the left.
 - **Click the fold button** to show the selected object and its direct children, keeping its ancestors open. Other branches in the same scene fold. This also works in Prefab Mode. **Double-click** to show just the roots of all loaded scenes.
 - **Click a scene name** to search project scenes. Star frequently used scenes to keep them at the top. Choosing a loaded scene activates it. Choosing a new one replaces the source scene and prompts for any unsaved changes there. Other open scenes stay loaded.

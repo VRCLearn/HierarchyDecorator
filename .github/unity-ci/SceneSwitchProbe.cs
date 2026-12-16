@@ -201,6 +201,59 @@ namespace HierarchyDecoratorCI
             }
             for (int i = 0; i < 4; i++) Undo.PerformUndo();
             Undo.ClearUndo(store);
+
+            var saved = objects[0];
+            var extra = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var pending = new GameObject("Unsaved bookmark");
+            SceneManager.MoveGameObjectToScene(pending, extra);
+            System.Collections.IList Pins() => (System.Collections.IList)type.GetProperty("Pins", flags).GetValue(store);
+            GameObject Target(int index) => (GameObject)EditorType("ObjectPin").GetMethod("Resolve", flags).Invoke(Pins()[index], null);
+            Call("InsertBookmarks", new[] { saved, pending, pending }, 0);
+            Require(Pins().Count == 2 && Target(1) == pending && !File.ReadAllText(file).Contains(pending.name),
+                "Mixed bookmark batch omits unsaved entries on disk");
+            string tempKey = (string)EditorType("ObjectPin").GetField("key", flags).GetValue(Pins()[1]);
+            Call("MoveBookmark", tempKey, 0);
+            Require(Target(0) == pending && Target(1) == saved, "Move a temporary bookmark before a saved object");
+            Call("RemoveBookmark", tempKey);
+            Undo.PerformUndo();
+            Require(Pins().Count == 2 && Target(0) == pending && Target(1) == saved, "Undo temporary removal resolves the correct objects");
+            Undo.PerformUndo();
+            Require(Target(0) == saved && Target(1) == pending, "Undo mixed reorder resolves the correct objects");
+            Undo.PerformUndo();
+            Require(Snapshot() == original, "Undo mixed batch as one action");
+            Undo.PerformRedo();
+            Undo.PerformRedo();
+            Require(Target(0) == pending && !File.ReadAllText(file).Contains(tempKey), "Redo restores only the in-memory temporary pin");
+            Require(EditorSceneManager.SaveScene(extra, PathFor("Bookmarks")) && Target(0) == pending &&
+                File.ReadAllText(file).Contains(Key(pending)), "First save persists the bookmark in place");
+            Undo.PerformUndo();
+            Require(Target(1) == pending && File.ReadAllText(file).Contains(Key(pending)), "Undo across first save retains the new identity");
+            Undo.PerformRedo();
+            Require(Target(0) == pending, "Redo after first save preserves ordering");
+            EditorSceneManager.CloseScene(extra, true);
+            Require(Pins().Count == 2 && Target(0) == null, "Closed saved scenes retain bookmarks");
+            // Unity can drop Undo groups on scene close. Exercise an action recorded while it is closed.
+            Call("MoveBookmark", Key(saved), 0);
+            Require(Pins().Count == 2 && Target(0) == saved && Target(1) == null, "Reorder an unavailable bookmark");
+            Undo.PerformUndo();
+            Require(Pins().Count == 2 && Target(1) == saved && Target(0) == null, "Undo reorder with a closed scene");
+            Undo.PerformRedo();
+            Require(Pins().Count == 2 && Target(0) == saved && Target(1) == null, "Redo reorder with a closed scene");
+            Undo.PerformUndo();
+            extra = EditorSceneManager.OpenScene(PathFor("Bookmarks"), OpenSceneMode.Additive);
+            Require(Target(0) != null && Target(0).scene == extra, "Reopen after Undo resolves the saved scene object");
+            EditorSceneManager.CloseScene(extra, true);
+            var discarded = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var discardedTarget = new GameObject("Discarded");
+            SceneManager.MoveGameObjectToScene(discardedTarget, discarded);
+            Call("InsertBookmarks", new[] { discardedTarget }, 0);
+            EditorSceneManager.CloseScene(discarded, true);
+            Require(Pins().Count == 2, "Closing an unsaved scene removes only its temporary bookmark");
+            Undo.ClearUndo(store);
+            string pinnedKey = (string)EditorType("ObjectPin").GetField("key", flags).GetValue(Pins()[0]);
+            Call("RemoveBookmark", pinnedKey);
+            Call("RemoveBookmark", Key(saved));
+            Undo.ClearUndo(store);
         }
 
         private static string PathFor(string name) => Folder + "/" + name + ".unity";

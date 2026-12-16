@@ -24,7 +24,18 @@ namespace VRCLearn.HierarchyDecorator.Editor
         internal void Persist()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(GetFilePath()));
-            Save(true);
+            // Undo needs the complete toolbar order. Only stable identities belong on disk.
+            var ordered = pins;
+            try
+            {
+                if (ordered.Exists(item => item.IsTemporary))
+                    pins = ordered.FindAll(item => !item.IsTemporary);
+                Save(true);
+            }
+            finally
+            {
+                pins = ordered;
+            }
             snapshot = EditorJsonUtility.ToJson(this);
             Changed?.Invoke();
             EditorApplication.RepaintHierarchyWindow();
@@ -38,9 +49,19 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 if (instance.snapshot != EditorJsonUtility.ToJson(instance))
                 {
                     instance.RowColors.OnAfterDeserialize();
+                    foreach (ObjectPin pin in instance.pins)
+                    {
+                        pin.ClearCache();
+                        // An Undo record may predate the first save of this scene.
+                        if (pin.IsTemporary && pin.Resolve() is GameObject live && live != null)
+                            pin.UpdateIdentity(live);
+                    }
+                    instance.PruneTemporary();
                     instance.Persist();
                 }
             };
+            EditorApplication.hierarchyChanged += RemoveLostPins;
+            EditorSceneManager.sceneClosed += _ => RemoveLostPins();
             EditorSceneManager.sceneSaved += scene =>
             {
                 bool changed = ObjectRowColors.Promote(scene);
@@ -54,6 +75,14 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     instance.Persist();
             };
         }
+
+        private static void RemoveLostPins()
+        {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode && instance.PruneTemporary())
+                instance.Persist();
+        }
+
+        private bool PruneTemporary() => pins.RemoveAll(pin => pin.IsTemporary && pin.Resolve() == null) != 0;
 
         private void RecordBookmarkChange(string action)
         {
@@ -125,6 +154,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
         public string key;
         public string label;
         [NonSerialized] private GameObject live;
+
+        internal bool IsTemporary => !GlobalObjectId.TryParse(key, out _);
+        internal void ClearCache() => live = null;
 
         internal static bool Accepts(GameObject obj) => obj != null && !EditorUtility.IsPersistent(obj) &&
             obj.scene.IsValid() && obj.scene.isLoaded && !EditorApplication.isPlayingOrWillChangePlaymode &&
