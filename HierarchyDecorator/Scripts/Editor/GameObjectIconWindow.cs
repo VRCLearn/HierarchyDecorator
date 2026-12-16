@@ -1035,8 +1035,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 return;
             }
 
-            Undo.RegisterCompleteObjectUndo(settings, label);
+            Undo.RecordObject(settings, label);
             data.SetColor(target, color, colorRegion);
+            Undo.FlushUndoRecordObjects();
             settings.Persist();
             EditorApplication.RepaintHierarchyWindow();
         }

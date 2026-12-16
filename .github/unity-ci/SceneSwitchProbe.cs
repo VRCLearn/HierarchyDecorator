@@ -255,6 +255,30 @@ namespace HierarchyDecoratorCI
             string pinnedKey = (string)EditorType("ObjectPin").GetField("key", flags).GetValue(Pins()[0]);
             Call("RemoveBookmark", pinnedKey);
             Call("RemoveBookmark", Key(saved));
+
+            // An additive scene can take its own Undo steps with it on close.
+            Call("InsertBookmarks", new[] { saved, objects[1] }, 0);
+            Call("MoveBookmark", Key(objects[1]), 0);
+            extra = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var later = new GameObject("Later bookmark");
+            SceneManager.MoveGameObjectToScene(later, extra);
+            Call("InsertBookmarks", new[] { later }, 0);
+            Require(EditorSceneManager.SaveScene(extra, PathFor("Later")), "Save later bookmark in another scene");
+            string laterKey = Key(later);
+            EditorSceneManager.CloseScene(extra, true);
+            Undo.PerformUndo();
+            Require(Pins().Count == 3 && Target(1) == saved && File.ReadAllText(file).Contains(laterKey),
+                "Undo an earlier move without replacing a closed scene bookmark");
+            Undo.PerformUndo();
+            Require(Pins().Count == 1 && File.ReadAllText(file).Contains(laterKey),
+                "Undo an earlier addition keeps only the later bookmark");
+            Undo.PerformRedo();
+            Undo.PerformRedo();
+            Require(Pins().Count == 3 && Target(2) == saved && File.ReadAllText(file).Contains(laterKey),
+                "Redo earlier edits keeps the later bookmark at the front");
+            Call("RemoveBookmark", laterKey);
+            Call("RemoveBookmark", Key(objects[1]));
+            Call("RemoveBookmark", Key(saved));
             Undo.ClearUndo(store);
         }
 

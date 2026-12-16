@@ -49,14 +49,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 if (instance.snapshot != EditorJsonUtility.ToJson(instance))
                 {
                     instance.RowColors.OnAfterDeserialize();
-                    foreach (ObjectPin pin in instance.pins)
-                    {
-                        pin.ClearCache();
-                        // An Undo record may predate the first save of this scene.
-                        if (pin.IsTemporary && pin.Resolve() is GameObject live && live != null)
-                            pin.UpdateIdentity(live);
-                    }
-                    instance.PruneTemporary();
                     instance.Persist();
                 }
             };
@@ -84,20 +76,108 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         private bool PruneTemporary() => pins.RemoveAll(pin => pin.IsTemporary && pin.Resolve() == null) != 0;
 
-        private void RecordBookmarkChange(string action)
+        // Closing an additive scene can discard its Undo groups while leaving older ones intact.
+        // Give Unity the affected bookmarks and their neighbours, never a snapshot of the toolbar.
+        private sealed class BookmarkUndo : ScriptableSingleton<BookmarkUndo>
         {
-            Undo.IncrementCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(this, SettingsLocalization.Text(action));
+            [Serializable]
+            private sealed class Edit
+            {
+                public ObjectPin[] items;
+                public ObjectPin left, right;
+                public bool remove, move;
+            }
+
+            [SerializeField] private string edit;
+            [NonSerialized] private string applied;
+
+            private void OnEnable()
+            {
+                applied = edit;
+                Undo.undoRedoPerformed += Replay;
+            }
+
+            private void OnDisable() => Undo.undoRedoPerformed -= Replay;
+
+            // A negative position denotes absence. The destination gap precedes removal of a moved item.
+            internal static void Record(List<ObjectPin> list, ObjectPin[] items, int from, int gap)
+            {
+                Edit At(int position, int skip)
+                {
+                    int next = position + skip;
+                    return new Edit
+                    {
+                        items = items, remove = position < 0, move = from >= 0 && gap >= 0,
+                        left = position > 0 ? list[position - 1] : null,
+                        right = position >= 0 && next < list.Count ? list[next] : null
+                    };
+                }
+
+                var step = instance;
+                string label = from < 0 ? "Add Bookmark" : gap < 0 ? "Remove Bookmark" : "Move Bookmark";
+                Undo.IncrementCurrentGroup();
+                // Only this serialized edit participates in native Undo. The live list may have newer entries.
+                step.edit = JsonUtility.ToJson(At(from, items.Length));
+                Undo.RecordObject(step, SettingsLocalization.Text(label));
+                step.edit = JsonUtility.ToJson(At(gap, 0));
+                Undo.FlushUndoRecordObjects();
+                step.applied = step.edit;
+            }
+
+            private void Replay()
+            {
+                if (edit == applied) return;
+                applied = edit;
+                var change = JsonUtility.FromJson<Edit>(edit);
+                if (change?.items == null) return;
+                var store = HierarchyDecoratorData.instance;
+                var list = store.pins;
+                void Resolve(ObjectPin pin)
+                {
+                    if (pin != null && pin.IsTemporary && pin.Resolve() is GameObject obj && obj != null)
+                        pin.UpdateIdentity(obj);
+                }
+                Resolve(change.left);
+                Resolve(change.right);
+                int Find(ObjectPin entry) => entry == null ? -1 : list.FindIndex(item => item.key == entry.key);
+                var insert = new List<ObjectPin>();
+                foreach (var entry in change.items)
+                {
+                    Resolve(entry);
+                    if (entry.IsTemporary && entry.Resolve() == null) continue;
+                    int index = Find(entry);
+                    if (change.remove)
+                    {
+                        if (index >= 0) list.RemoveAt(index);
+                    }
+                    else if (change.move)
+                    {
+                        if (index < 0) continue;
+                        insert.Add(list[index]);
+                        list.RemoveAt(index);
+                    }
+                    else if (index < 0) insert.Add(entry);
+                }
+                if (insert.Count != 0)
+                {
+                    int next = Find(change.right);
+                    int previous = Find(change.left);
+                    list.InsertRange(next >= 0 ? next : previous >= 0 ? previous + 1 : list.Count, insert);
+                }
+                store.Persist();
+            }
         }
 
         internal void ToggleSceneBookmark(string guid)
         {
             bool remove = sceneBookmarks.Contains(guid);
-            RecordBookmarkChange(remove ? "Remove Scene Bookmark" : "Bookmark Scene");
+            Undo.IncrementCurrentGroup();
+            Undo.RecordObject(this, SettingsLocalization.Text(remove ? "Remove Scene Bookmark" : "Bookmark Scene"));
             if (remove)
                 sceneBookmarks.Remove(guid);
             else
                 sceneBookmarks.Add(guid);
+            Undo.FlushUndoRecordObjects();
             Persist();
         }
 
@@ -106,21 +186,20 @@ namespace VRCLearn.HierarchyDecorator.Editor
         internal bool InsertBookmarks(IEnumerable<GameObject> targets, int gap)
         {
             int index = Math.Clamp(gap, 0, pins.Count);
-            int start = index;
+            var added = new List<ObjectPin>();
             foreach (GameObject target in targets)
             {
                 if (!ObjectPin.Accepts(target))
                     continue;
                 var pin = new ObjectPin();
                 pin.UpdateIdentity(target);
-                if (Contains(pin.key))
-                    continue;
-                if (index == start)
-                    RecordBookmarkChange("Add Bookmark");
-                pins.Insert(index++, pin);
+                if (!Contains(pin.key) && !added.Exists(other => other.key == pin.key))
+                    added.Add(pin);
             }
-            if (start == index)
+            if (added.Count == 0)
                 return false;
+            BookmarkUndo.Record(pins, added.ToArray(), -1, index);
+            pins.InsertRange(index, added);
             Persist();
             return true;
         }
@@ -130,7 +209,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             int old = pins.FindIndex(pin => pin.key == key);
             if (old < 0 || gap < 0 || gap > pins.Count || old == gap || old + 1 == gap)
                 return;
-            RecordBookmarkChange("Move Bookmark");
+            BookmarkUndo.Record(pins, new[] { pins[old] }, old, gap);
             var pin = pins[old];
             pins.RemoveAt(old);
             pins.Insert(gap > old ? gap - 1 : gap, pin);
@@ -142,7 +221,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             int index = pins.FindIndex(pin => pin.key == key);
             if (index < 0)
                 return;
-            RecordBookmarkChange("Remove Bookmark");
+            BookmarkUndo.Record(pins, new[] { pins[index] }, index, -1);
             pins.RemoveAt(index);
             Persist();
         }
@@ -156,7 +235,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [NonSerialized] private GameObject live;
 
         internal bool IsTemporary => !GlobalObjectId.TryParse(key, out _);
-        internal void ClearCache() => live = null;
 
         internal static bool Accepts(GameObject obj) => obj != null && !EditorUtility.IsPersistent(obj) &&
             obj.scene.IsValid() && obj.scene.isLoaded && !EditorApplication.isPlayingOrWillChangePlaymode &&
