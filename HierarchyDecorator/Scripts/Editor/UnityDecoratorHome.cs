@@ -16,7 +16,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private readonly Tool[] tools;
         private readonly Tool suitePackage;
         private static Tool currentPackage;
-        private static GUIStyle versionStyle;
 
         internal static readonly Color32 Animation = new Color32(232, 117, 117, 255);
         internal static readonly Color32 Hierarchy = new Color32(90, 196, 163, 255);
@@ -224,7 +223,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
+        private static GUIStyle headerSource;
         private static GUIStyle titleStyle;
+        private static GUIStyle versionStyle;
 
         internal static Rect Row(float height)
         {
@@ -244,7 +245,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
             string repository, UnityDecoratorHome home = null)
         {
             Rect header = Row(42);
-            titleStyle ??= new GUIStyle(EditorStyles.boldLabel) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
+            if (headerSource != EditorStyles.boldLabel)
+            {
+                headerSource = EditorStyles.boldLabel;
+                titleStyle = new GUIStyle(headerSource) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
+                versionStyle = new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleLeft };
+            }
             if (home != null)
                 home.DrawMark(header);
             else
@@ -287,7 +293,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 return;
             }
 
-            versionStyle ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleLeft };
             var label = new GUIContent("v" + version);
             float titleWidth = Mathf.Ceil(style.CalcSize(new GUIContent(title)).x);
             float versionWidth = Mathf.Ceil(versionStyle.CalcSize(label).x);

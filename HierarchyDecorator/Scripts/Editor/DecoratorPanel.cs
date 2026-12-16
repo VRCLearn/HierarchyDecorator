@@ -12,6 +12,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private readonly Color accent;
         private string[] pages;
         private int page;
+        private GUIStyle tabSource;
         private GUIStyle tab;
         private GUIStyle keyLabel;
 
@@ -33,7 +34,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
         internal int Begin(Action restore)
         {
             UnityDecoratorHome.PackageHeader(product, accent, restore, "https://github.com/VRCLearn/" + product);
-            tab ??= new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip };
+            if (tabSource != EditorStyles.label)
+            {
+                tabSource = EditorStyles.label;
+                tab = new GUIStyle(tabSource) { alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip };
+                keyLabel = null;
+            }
             Rect strip = Row(28);
             EditorGUI.DrawRect(strip, new Color(0, 0, 0, EditorGUIUtility.isProSkin ? 0.17f : 0.07f));
             float width = strip.width / pages.Length;
