@@ -461,7 +461,13 @@ namespace HierarchyDecoratorCI
             Click(new Vector2(r.xMax - 10, r.center.y));
             yield return 0.3f;
             Check(spine.GetComponents<BoxCollider>().All(c => c.enabled), "Stacked click reads current state");
-            Click(new Vector2(bar.worldBound.xMax - 23f - 0.5f * 22f, 9));
+            float lastPin = bar.worldBound.xMax - 23f - 0.5f * 22f;
+            Send(EventType.MouseDown, lastPin);
+            window.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Escape });
+            Send(EventType.MouseUp, lastPin);
+            yield return 0.2f;
+            Check(Selection.activeGameObject == head, "Escape cancels a bookmark press before dragging");
+            Click(new Vector2(lastPin, 9));
             yield return 0.5f;
             Check(Selection.activeGameObject == wardrobe, "Native click reveals bookmarked object");
             r = Rows[wardrobe.GetInstanceID()];
@@ -537,6 +543,12 @@ namespace HierarchyDecoratorCI
             var list = Resources.FindObjectsOfTypeAll(HD("ObjectBookmarks+Overflow")).OfType<EditorWindow>().FirstOrDefault();
             Check(list != null, "Overflow opens");
             Capture("overflow",list);
+            list.SendEvent(new Event { type = EventType.MouseDown, button = 2, mousePosition = new Vector2(65, 38) });
+            yield return 0.2f;
+            Check(pins.Count == 2 && rig != null && list != null, "Middle click removes only the bookmark in overflow");
+            Undo.PerformUndo();
+            yield return 0.2f;
+            Check(pins.Count == 3 && (GameObject)Call(pins[0], "Resolve") == rig, "Undo restores the overflow bookmark");
             list.Close();
             window.Focus();
             yield return 0.4f;

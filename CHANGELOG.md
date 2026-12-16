@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Fixed
 
+- Cancel a bookmark press with Escape even before dragging. Middle-click a bookmark in the overflow list to remove it without affecting its target.
 - Keep later row colors and scene bookmarks intact when undoing older edits after an additive scene closes.
 - Undo only the affected bookmarks after closing an additive scene, preserving unrelated entries added later.
 - Remember the last selected swatch across tools. Undo a color and its recent selection together, or a texture pick and its application together.
