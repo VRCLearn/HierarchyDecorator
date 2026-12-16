@@ -56,7 +56,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
             if (icons.Count + colors.Count > 0)
             {
-                SharedPalette.Add(Text("Import Palette"), SharedPalette.LastColor, colors.ToArray(), icons.ToArray());
+                SharedPalette.Colors.AddRange(colors);
+                SharedPalette.Icons.AddRange(icons);
+                SharedPalette.SaveChanges(SharedPalette.LastColor);
             }
             return true;
         }

@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Changed
 
-- Update installed copies of ProjectDecorator and AnimationDecorator together with this package to share palette edits and Undo history.
+- Save shared swatches, custom icons and the last selected color outside Unity’s Undo history. Undo and Redo still apply to colors and icons assigned to objects.
 - Clarify personal colors, scene icon edits and per-component window limits in preferences.
 
 ### Fixed
@@ -18,8 +18,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - Cancel a bookmark press with Escape even before dragging. Middle-click a bookmark in the overflow list to remove it without affecting its target.
 - Keep later row colors and scene bookmarks intact when undoing older edits after an additive scene closes.
 - Undo only the affected bookmarks after closing an additive scene, preserving unrelated entries added later.
-- Remember the last selected swatch across tools. Undo a color and its recent selection together, or a texture pick and its application together.
-- Keep later shared swatches, icons and selections when undoing a change after closing an additive scene.
 - Protect the shared palette against corrupt files, external changes and interrupted writes. Keep editing in memory and warn once if it cannot be saved.
 - Keep unsaved scene bookmarks in toolbar order and Undo history without writing temporary entries to disk. Saving the scene makes them permanent in place.
 - Undo and redo preference changes and resets independently of other edits. Restored preferences are saved to disk.

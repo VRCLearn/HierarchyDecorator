@@ -293,7 +293,9 @@ namespace HierarchyDecoratorCI
             swatches.Add(new Color(0.75f,0.22f,0.35f));
             string json = (string)Call(palette,"Export");
             swatches.Clear();
+            int paletteGroup = Undo.GetCurrentGroup();
             Check((bool)Call(palette,"Import",json) && swatches.Count == 1, "Palette round trip");
+            Check(Undo.GetCurrentGroup() == paletteGroup, "Importing swatches does not start an Undo group");
             Check((bool)Call(palette,"Import",json) && swatches.Count == 1, "Palette merge is idempotent");
             Check(!(bool)Call(palette,"Import","{}") && swatches.Count == 1, "Invalid palette leaves data intact");
             var source = Object.Instantiate(spine);

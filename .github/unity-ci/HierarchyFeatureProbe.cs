@@ -109,9 +109,9 @@ namespace HierarchyDecoratorCI
             int IconCount() => ((IList)HD("SharedPalette").GetProperty("Icons", Any).GetValue(null)).Count;
             Check(IconCount() == 1 && EditorGUIUtility.GetIconForObject(target) == asset, "Texture picker adds and assigns an icon");
             Undo.PerformUndo();
-            Check(IconCount() == 0 && EditorGUIUtility.GetIconForObject(target) == null, "One Undo reverses the entire texture pick");
+            Check(IconCount() == 1 && EditorGUIUtility.GetIconForObject(target) == null, "Undo clears the object icon but keeps the shared texture");
             Undo.PerformRedo();
-            Check(IconCount() == 1 && EditorGUIUtility.GetIconForObject(target) == asset, "One Redo reapplies the texture pick");
+            Check(IconCount() == 1 && EditorGUIUtility.GetIconForObject(target) == asset, "Redo reapplies the icon without duplicating the texture");
             Undo.PerformUndo();
             var colors = Field(personal,"RowColors");
             object[] entry = { target, default(Color), false };
@@ -130,27 +130,29 @@ namespace HierarchyDecoratorCI
                 string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(asset));
                 Call(folders,"ApplyColorRegion",folder,swatch,true);
                 Call(folders,"ApplyIcon",folder,asset);
-                Call(pd,"AddIcon",guid,"Test icon");
-                Call(shared,"AddIcon",guid,"Test icon");
+                Call(pd,"AddIcon",guid);
+                Call(shared,"AddIcon",guid);
                 var icons = (IList)shared.GetProperty("Icons", Any).GetValue(null);
                 Check(icons.Count == 1 && (string)icons[0] == guid,"PD and HD share unique project icons");
+                int group = Undo.GetCurrentGroup();
                 Call(shared,"RemoveIcon",0);
-                Undo.PerformUndo();
-                Check(((IList)pd.GetProperty("Icons",Any).GetValue(null)).Count == 1,
-                    "Undo removing a palette icon does not undo adding it");
-                Undo.PerformRedo();
-                Check(((IList)shared.GetProperty("Icons",Any).GetValue(null)).Count == 0,
-                    "Redo removes the icon from both palettes");
+                Check(Undo.GetCurrentGroup() == group && ((IList)pd.GetProperty("Icons",Any).GetValue(null)).Count == 0,
+                    "Removing a shared icon updates both tools without starting an Undo group");
                 Call(folders,"RemovePaletteColor",swatch);
                 var decoration = Call(data,"GetDecoration",folder);
                 Check((bool)Field(decoration,"hasColor") && (bool)Field(decoration,"colorRegion") &&
                     (string)Field(decoration,"icon") == guid && (bool)Call(colors,"TryGetColor",entry) &&
                     (bool)entry[2] && ((IList)shared.GetProperty("Colors",Any).GetValue(null)).Count == 0,
                     "Removing shared entries keeps folder and object decorations");
+                Check(Undo.GetCurrentGroup() == group, "Removing a shared color leaves the current Undo group alone");
                 Undo.PerformUndo();
-                Check(((IList)shared.GetProperty("Colors",Any).GetValue(null)).Count == 1,"Shared swatch undo");
+                Check(string.IsNullOrEmpty((string)Field(Call(data,"GetDecoration",folder),"icon")) && icons.Count == 0 &&
+                    ((IList)shared.GetProperty("Colors",Any).GetValue(null)).Count == 0,
+                    "Undo reaches the folder icon without restoring deleted swatches or textures");
                 Undo.PerformRedo();
-                Check(((IList)pd.GetProperty("Colors",Any).GetValue(null)).Count == 0,"Shared swatch redo");
+                Check((string)Field(Call(data,"GetDecoration",folder),"icon") == guid && icons.Count == 0 &&
+                    ((IList)pd.GetProperty("Colors",Any).GetValue(null)).Count == 0,
+                    "Redo reapplies the folder icon without changing the palette");
                 Call(picker,"AddPaletteColor",(Color32)swatch);
                 Call(folders,"AddPaletteColor",(Color32)swatch);
                 Check(((IList)pd.GetProperty("Colors",Any).GetValue(null)).Count == 1 &&

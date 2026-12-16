@@ -516,7 +516,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (!isNew && color.Equals(SharedPalette.LastColor))
                 return;
 
-            SharedPalette.Add(SettingsLocalization.Text("Add Color…"), color, isNew ? new[] { color } : null, null);
+            if (isNew) colors.Add(color);
+            SharedPalette.SaveChanges(color);
         }
 
         private void DrawIcons(Texture2D current, PaletteLayout layout, ref RowPreview hovered)
@@ -990,11 +991,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
         private static void ApplyProjectIcon(GameObject target, Texture2D texture)
         {
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(texture));
-            Undo.IncrementCurrentGroup();
-            int group = Undo.GetCurrentGroup();
-            SharedPalette.AddIcon(guid, SettingsLocalization.Text("Object Icon"));
+            SharedPalette.AddIcon(guid);
             ApplyIcon(target, texture);
-            Undo.CollapseUndoOperations(group);
         }
 
         private static bool IsProjectTexture(Texture2D texture)
@@ -1016,9 +1014,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             {
                 return;
             }
-            Undo.IncrementCurrentGroup();
-            string label = SettingsLocalization.Text("Row Color");
-            SharedPalette.Remember(color, label);
+            SharedPalette.Remember(color);
             ObjectRowColors data = settings.RowColors;
             bool hasColor = data.TryGetColor(target, out Color existing, out bool existingRegion);
             if (hasColor == color.HasValue && (!hasColor || (existing.Equals(color.Value) && existingRegion == colorRegion)))
@@ -1026,6 +1022,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 return;
             }
 
+            Undo.IncrementCurrentGroup();
             data.SetColor(target, color, colorRegion);
             settings.Persist();
             EditorApplication.RepaintHierarchyWindow();

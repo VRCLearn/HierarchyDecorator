@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
-using PaletteWriter = System.Action<string, UnityEngine.Color, UnityEngine.Color[], string[], bool>;
 
 namespace VRCLearn.HierarchyDecorator.Editor
 {
@@ -26,24 +25,26 @@ namespace VRCLearn.HierarchyDecorator.Editor
             public List<string> icons = null;
         }
 
-        // One editor-wide owner records edits. Only Unity and framework types cross assemblies.
-        private static Func<(ScriptableObject owner, List<Color> colors, List<string> icons, Color last, PaletteWriter write)> access;
+        // The first package owns the shared lists. Only Unity and framework types cross assemblies.
+        private static Func<(ScriptableObject owner, List<Color> colors, List<string> icons, Color last, Action<Color> save)> access;
 
-        private static (ScriptableObject owner, List<Color> colors, List<string> icons, Color last, PaletteWriter write) State
+        private static (ScriptableObject owner, List<Color> colors, List<string> icons, Color last, Action<Color> save) State
         {
             get
             {
                 if (access == null)
                 {
                     var domain = AppDomain.CurrentDomain;
-                    access = domain.GetData(Path) as Func<(ScriptableObject, List<Color>, List<string>, Color, PaletteWriter)>;
+                    access = domain.GetData(Path) as Func<(ScriptableObject, List<Color>, List<string>, Color, Action<Color>)>;
                     if (access == null)
                     {
                         var data = instance;
                         data.ReadPalette();
                         data.snapshot = JsonUtility.ToJson(data);
-                        PaletteWriter write = data.Commit;
-                        access = () => (PaletteUndo.instance, data.colors, data.icons, data.lastColor, write);
+                        // Observe changes to the shared object without recording palette actions in Undo.
+                        Undo.undoRedoPerformed += data.Persist;
+                        Action<Color> save = data.SaveColor;
+                        access = () => (data, data.colors, data.icons, data.lastColor, save);
                         domain.SetData(Path, access);
                     }
                 }
@@ -51,110 +52,42 @@ namespace VRCLearn.HierarchyDecorator.Editor
             }
         }
 
-        internal static ScriptableObject Owner => State.owner;
         internal static List<Color> Colors => State.colors;
         internal static List<string> Icons => State.icons;
         internal static Color LastColor => State.last;
 
-        [Serializable]
-        private struct Edit
+        private void SaveColor(Color last)
         {
-            public Color[] swatches;
-            public string[] textures;
-            public int colorIndex, iconIndex;
-            public bool remove;
-            public Color last;
-            public int fromSelection, toSelection;
-        }
-
-        private sealed class PaletteUndo : PersonalUndo<PaletteUndo>
-        {
-            // Two identical colors can belong to different selections across a scene close.
-            [SerializeField] internal int selection;
-            [SerializeField] private int sequence;
-
-            internal static void Record(string label, Color current, ref Edit next)
-            {
-                next.fromSelection = instance.selection;
-                next.toSelection = current.Equals(next.last) ? instance.selection : ++instance.sequence;
-                var previous = next;
-                previous.remove = !next.remove;
-                previous.fromSelection = next.toSelection;
-                previous.toSelection = next.fromSelection;
-                previous.last = current;
-                RecordChange(label, previous, next);
-            }
-
-            protected override void Apply(string value) => SharedPalette.instance.Apply(JsonUtility.FromJson<Edit>(value));
-        }
-
-        private void Commit(string label, Color last, Color[] swatches, string[] textures, bool remove)
-        {
-            var edit = new Edit
-            {
-                swatches = swatches, textures = textures, remove = remove,
-                colorIndex = remove && swatches != null ? colors.IndexOf(swatches[0]) : colors.Count,
-                iconIndex = remove && textures != null ? icons.IndexOf(textures[0]) : icons.Count,
-                last = last
-            };
-            PaletteUndo.Record(label, lastColor, ref edit);
-            Apply(edit);
-        }
-
-        private void Apply(Edit edit)
-        {
-            // An older swatch or icon action must leave newer entries and selections alone.
-            void Update<T>(List<T> list, T[] items, int index)
-            {
-                if (items == null) return;
-                foreach (T item in items)
-                {
-                    if (edit.remove) list.Remove(item);
-                    else if (!list.Contains(item)) list.Insert(Mathf.Clamp(index++, 0, list.Count), item);
-                }
-            }
-            Update(colors, edit.swatches, edit.colorIndex);
-            Update(icons, edit.textures, edit.iconIndex);
-            var history = PaletteUndo.instance;
-            if (history.selection == edit.fromSelection)
-            {
-                lastColor = edit.last;
-                history.selection = edit.toSelection;
-            }
+            lastColor = last;
             Persist();
         }
 
-        internal static void Remember(Color? selected, string label)
+        internal static void SaveChanges(Color last) => State.save(last);
+
+        internal static void Remember(Color? selected)
         {
             if (selected.HasValue && !LastColor.Equals(selected.Value))
-                State.write(label, selected.Value, null, null, false);
-        }
-
-        internal static void Add(string label, Color last, Color[] swatches, string[] textures)
-        {
-            Undo.IncrementCurrentGroup();
-            State.write(label, last, swatches, textures, false);
+                SaveChanges(selected.Value);
         }
 
         internal static void RemoveColor(Color color, Color replacement)
         {
-            if (!Colors.Contains(color)) return;
-            Undo.IncrementCurrentGroup();
-            State.write(SettingsLocalization.Text("Remove from Palette"), LastColor.Equals(color) ? replacement : LastColor,
-                new[] { color }, null, true);
+            if (Colors.Remove(color))
+                SaveChanges(LastColor.Equals(color) ? replacement : LastColor);
         }
 
-        internal static void AddIcon(string guid, string label)
+        internal static void AddIcon(string guid)
         {
-            if (!string.IsNullOrEmpty(guid) && !Icons.Contains(guid))
-                Add(label, LastColor, null, new[] { guid });
+            if (string.IsNullOrEmpty(guid) || Icons.Contains(guid)) return;
+            Icons.Add(guid);
+            SaveChanges(LastColor);
         }
 
         internal static void RemoveIcon(int index)
         {
             if (index < 0 || index >= Icons.Count) return;
-            Undo.IncrementCurrentGroup();
-            State.write(SettingsLocalization.Text("Remove from Palette"), LastColor, null, new[] { Icons[index] }, true);
+            Icons.RemoveAt(index);
+            SaveChanges(LastColor);
         }
 
         private static bool Valid(Color c) =>

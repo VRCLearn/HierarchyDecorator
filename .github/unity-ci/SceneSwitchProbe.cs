@@ -173,7 +173,7 @@ namespace HierarchyDecoratorCI
             var objects = SceneManager.GetActiveScene().GetRootGameObjects();
             string Key(GameObject obj) => GlobalObjectId.GetGlobalObjectIdSlow(obj).ToString();
             Color Last() => (Color)EditorType("SharedPalette").GetProperty("LastColor", flags).GetValue(null);
-            string Snapshot() => EditorJsonUtility.ToJson(store) + "\n" + File.ReadAllText(file) + Last();
+            string Snapshot() => EditorJsonUtility.ToJson(store) + "\n" + File.ReadAllText(file);
             Call("Persist");
             string original = Snapshot();
             EditorType("GameObjectIconWindow").GetMethod("ApplyColor", flags)
@@ -194,7 +194,8 @@ namespace HierarchyDecoratorCI
             foreach (var state in new[] { moved, added, colored, original })
             {
                 Undo.PerformUndo();
-                Require(Snapshot() == state, "Undo one edit in memory and on disk");
+                Require(Snapshot() == state && Last() == (Color)new Color32(103, 151, 233, 255),
+                    "Undo one edit in memory and on disk without changing the recent color");
             }
             foreach (var state in new[] { colored, added, moved, removed })
             {
@@ -263,7 +264,9 @@ namespace HierarchyDecoratorCI
             var swatches = (List<Color>)EditorType("SharedPalette").GetProperty("Colors", flags).GetValue(null);
             Color32 earlierColor = new Color32(6, 24, 107, 255);
             Color32 laterColor = new Color32(37, 53, 118, 255);
+            int paletteGroup = Undo.GetCurrentGroup();
             palette.GetMethod("AddPaletteColor", flags).Invoke(null, new object[] { earlierColor });
+            Require(Undo.GetCurrentGroup() == paletteGroup, "Adding a swatch does not start an Undo group");
             string firstScene = AssetDatabase.AssetPathToGUID(saved.scene.path);
             Call("ToggleSceneBookmark", firstScene);
             Tint(saved, false);
@@ -295,12 +298,8 @@ namespace HierarchyDecoratorCI
             remaining = File.ReadAllText(file);
             Require(!remaining.Contains(firstScene) && remaining.Contains(laterScene),
                 "Undo earlier scene bookmark preserves later scene");
-            Undo.PerformUndo();
-            Require(!swatches.Contains(earlierColor) && swatches.Contains(laterColor) && Last().Equals((Color)laterColor),
-                "Undo earlier swatch keeps later swatch and selection");
-            Undo.PerformRedo();
             Require(swatches.Contains(earlierColor) && swatches.Contains(laterColor) && Last().Equals((Color)laterColor),
-                "Redo earlier swatch preserves the newer selection");
+                "Undoing decorations keeps both swatches and the newer selection");
             Undo.PerformRedo();
             Undo.PerformRedo();
             Require(File.ReadAllText(file).Contains(Key(saved)) && File.ReadAllText(file).Contains("subtree: 1"),
