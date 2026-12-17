@@ -26,9 +26,13 @@
             "description": "컴포넌트 아이콘, 오브젝트 제어, 즐겨찾기, 색상 및 트리 안내선으로 Unity 계층 창을 확장합니다."
         }
     },
-    "bannerUrl": "vrclearn-banner.png",
-    "bannerDarkUrl": "vrclearn-banner-dark.png",
-    "faviconUrl": "https://vrclearn.github.io/Template-VPM-Listing/assets/favicon.png",
+    "theme": {
+        "color": "#5AC4A3",
+        "variant": "tonal-spot"
+    },
+    "bannerUrl": "unitydecorator-banner.png",
+    "bannerDarkUrl": "unitydecorator-banner-dark.png",
+    "faviconUrl": "favicon.png",
     "infoLink": {
         "url": "https://github.com/VRCLearn/HierarchyDecorator",
         "text": "Source and documentation"
