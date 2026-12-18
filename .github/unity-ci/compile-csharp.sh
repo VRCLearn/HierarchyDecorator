@@ -24,7 +24,7 @@ patch=${BASH_REMATCH[3]}
 
 mapfile -d '' sources < <(find "$sources_dir" -type f -name '*.cs' -print0 | sort -z)
 [[ ${#sources[@]} -gt 0 ]] || fail 'No package C# sources found.'
-mapfile -d '' asmdefs < <(find "$repo/HierarchyDecorator" -name '*.asmdef' -print0)
+mapfile -d '' asmdefs < <(find "$repo/Packages/com.vrclearn.hierarchydecorator" -name '*.asmdef' -print0)
 [[ ${#asmdefs[@]} -eq 1 && ${asmdefs[0]} == "$sources_dir/$assembly.asmdef" ]] || fail 'Update the compile check for the changed assembly layout.'
 
 # These match the framework and engine reference directories used by Unity's
