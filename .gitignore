@@ -16,3 +16,14 @@ __pycache__/
 *.pdb
 *.mdb
 .DS_Store
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild*/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/Recordings/
+.vscode/
+*.slnx
+*.unitypackage

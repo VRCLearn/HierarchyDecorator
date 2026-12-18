@@ -16,7 +16,7 @@ def main():
     if not re.fullmatch(r"\d+\.\d+\.\d+[abfp]\d+", args.unity_version):
         parser.error("Expected a complete Unity Editor version, such as 2022.3.22f1.")
 
-    repository = Path(__file__).resolve().parents[2]
+    repository = Path(__file__).resolve().parents[2] / "Packages/com.vrclearn.hierarchydecorator"
     package = json.loads((repository / "package.json").read_text(encoding="utf-8"))
     project = args.project_path.resolve()
     if project.exists():

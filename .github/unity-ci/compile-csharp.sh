@@ -11,7 +11,7 @@ absolute_path() { (cd "$1" && (pwd -W 2>/dev/null || pwd)); }
 repo=$(absolute_path "$(dirname "${BASH_SOURCE[0]}")/../..")
 unity_data=$(absolute_path "${UNITY_DATA:-/opt/unity/Editor/Data}")
 output="$repo/.unity-ci~/csharp"
-sources_dir="$repo/HierarchyDecorator/Scripts/Editor"
+sources_dir="$repo/Packages/com.vrclearn.hierarchydecorator/HierarchyDecorator/Scripts/Editor"
 assembly=VRCLearn.HierarchyDecorator.Editor
 compiler="$unity_data/DotNetSdkRoslyn/csc.dll"
 dotnet="$unity_data/NetCoreRuntime/dotnet"

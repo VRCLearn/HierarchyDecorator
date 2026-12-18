@@ -8,7 +8,7 @@ Run these commands from the repository root.
 
 ```sh
 python -m unittest discover -s .github/scripts
-python .github/scripts/build_package.py --output Output~/Review
+python ../VPM-Builder-Action/tools/build_package.py --repository VRCLearn/HierarchyDecorator --output Output~/Review
 python .github/unity-ci/prepare_project.py --unity-version 2022.3.22f1 --project-path .unity-ci~/review --probes
 ```
 
