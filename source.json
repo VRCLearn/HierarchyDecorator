@@ -30,20 +30,28 @@
         "color": "#5AC4A3",
         "variant": "tonal-spot"
     },
-    "bannerUrl": "unitydecorator-banner.png",
-    "bannerDarkUrl": "unitydecorator-banner-dark.png",
-    "faviconUrl": "favicon.png",
+    "bannerUrl": "website/banner.png",
+    "bannerDarkUrl": "website/banner-dark.png",
+    "faviconUrl": "website/favicon.png",
     "infoLink": {
         "url": "https://github.com/VRCLearn/HierarchyDecorator",
         "text": "Source and documentation"
     },
-    "repository": "VRCLearn/HierarchyDecorator",
-    "packages": {
-        "com.vrclearn.hierarchydecorator": "VRCLearn/HierarchyDecorator",
-        "com.vrclearn.vrcicons": "VRCLearn/VRCIcons"
-    },
+    "stableOnly": true,
     "githubRepos": [
-        "VRCLearn/HierarchyDecorator",
-        "VRCLearn/VRCIcons"
+        {
+            "repo": "VRCLearn/HierarchyDecorator",
+            "packages": [
+                "com.vrclearn.hierarchydecorator"
+            ]
+        }
+    ],
+    "vpmRepos": [
+        {
+            "url": "https://vrclearn.github.io/VRCIcons/index.json",
+            "packages": [
+                "com.vrclearn.vrcicons"
+            ]
+        }
     ]
 }
