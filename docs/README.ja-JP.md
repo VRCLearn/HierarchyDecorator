@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> &nbsp; · &nbsp; <strong>日本語</strong> &nbsp; · &nbsp; <a href="README.ko.md">한국어</a> &nbsp; · &nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp; <a href="README.zh-TW.md">繁體中文</a>
+  <a href="../README.md">English</a> &nbsp; · &nbsp; <strong>日本語</strong> &nbsp; · &nbsp; <a href="README.ko-KR.md">한국어</a> &nbsp; · &nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp; <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-<h1 align="center"><img src="ja/hierarchy.svg" width="100%" alt="HierarchyDecorator で Unity のヒエラルキーにブックマーク、階層の色分け、コンポーネントアイコンを追加"></h1>
+<h1 align="center"><img src="assets/demos/ja-JP/hierarchy.svg" width="100%" alt="HierarchyDecorator で Unity のヒエラルキーにブックマーク、階層の色分け、コンポーネントアイコンを追加"></h1>
 
 <p align="center">
-  <a href="#install-via-git"><img src="ja/upm.svg" alt="Git でインストール"></a>
-  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="ja/download.svg" alt=".unitypackage をダウンロード"></a>
-  <a href="https://vrclearn.github.io/HierarchyDecorator/"><img src="ja/vpm.svg" alt="VPM でインストール"></a>
+  <a href="#install-via-git"><img src="assets/buttons/ja-JP/upm.svg" alt="Git でインストール"></a>
+  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="assets/buttons/ja-JP/download.svg" alt=".unitypackage をダウンロード"></a>
+  <a href="https://vrclearn.github.io/HierarchyDecorator/"><img src="assets/buttons/ja-JP/vpm.svg" alt="VPM でインストール"></a>
 </p>
 
 <p align="center">Unity 2022.3+ &nbsp; · &nbsp; エディター専用 &nbsp; · &nbsp; <a href="#installation">インストール</a> &nbsp; · &nbsp; <a href="#usage">使い方</a></p>
@@ -22,7 +22,7 @@
 
 オブジェクトを上部のバーにドラッグして登録します。ブックマークをクリックすると、折りたたんだ階層の中でも対象が選択され、強調表示されます。ドラッグで並べ替え、中クリックで登録を解除できます。**「ブックマーク名を表示」** をオンにすると、アイコンの横に名前が表示されます。
 
-<p align="center"><img src="bookmark.svg" alt="オブジェクトをバーにドラッグして登録し、ブックマークから選択する様子"></p>
+<p align="center"><img src="assets/demos/bookmark.svg" alt="オブジェクトをバーにドラッグして登録し、ブックマークから選択する様子"></p>
 
 ### 行の色分けとオブジェクトアイコン
 
@@ -30,13 +30,13 @@
 
 行の色は個人設定です。同じパレットでオブジェクトアイコンを選ぶと、Unity のオブジェクト自体が変更されます。
 
-<p align="center"><img src="ja/color.svg" alt="1 行だけに色を付けた場合と子孫にも適用した場合の比較"></p>
+<p align="center"><img src="assets/demos/ja-JP/color.svg" alt="1 行だけに色を付けた場合と子孫にも適用した場合の比較"></p>
 
 ### コンポーネント操作とフローティングインスペクター
 
 有効化チェックボックスのあるコンポーネントは、**アイコンをクリック** してオンとオフを切り替えられます。**Alt＋クリック** で選択を変えずにインスペクターを開けます。ピンを押すとウィンドウが固定されます。単独のアイコンを右クリックすると Unity のコンテキストメニューが開きます。
 
-<p align="center"><img src="ja/inspect.svg" alt="選択を変えずにヒエラルキーの横に開いたコンポーネントのインスペクター"></p>
+<p align="center"><img src="assets/demos/ja-JP/inspect.svg" alt="選択を変えずにヒエラルキーの横に開いたコンポーネントのインスペクター"></p>
 
 <a id="installation" name="installation"></a>
 

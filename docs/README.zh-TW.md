@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> &nbsp; · &nbsp; <a href="README.ja.md">日本語</a> &nbsp; · &nbsp; <a href="README.ko.md">한국어</a> &nbsp; · &nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp; <strong>繁體中文</strong>
+  <a href="../README.md">English</a> &nbsp; · &nbsp; <a href="README.ja-JP.md">日本語</a> &nbsp; · &nbsp; <a href="README.ko-KR.md">한국어</a> &nbsp; · &nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; · &nbsp; <strong>繁體中文</strong>
 </p>
 
-<h1 align="center"><img src="zh-TW/hierarchy.svg" width="100%" alt="HierarchyDecorator 為 Unity 階層視窗新增收藏、分支配色和元件圖示"></h1>
+<h1 align="center"><img src="assets/demos/zh-TW/hierarchy.svg" width="100%" alt="HierarchyDecorator 為 Unity 階層視窗新增收藏、分支配色和元件圖示"></h1>
 
 <p align="center">
-  <a href="#install-via-git"><img src="zh-TW/upm.svg" alt="透過 Git 安裝"></a>
-  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="zh-TW/download.svg" alt="下載 .unitypackage"></a>
-  <a href="https://vrclearn.github.io/HierarchyDecorator/"><img src="zh-TW/vpm.svg" alt="透過 VPM 安裝"></a>
+  <a href="#install-via-git"><img src="assets/buttons/zh-TW/upm.svg" alt="透過 Git 安裝"></a>
+  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="assets/buttons/zh-TW/download.svg" alt="下載 .unitypackage"></a>
+  <a href="https://vrclearn.github.io/HierarchyDecorator/"><img src="assets/buttons/zh-TW/vpm.svg" alt="透過 VPM 安裝"></a>
 </p>
 
 <p align="center">Unity 2022.3+ &nbsp; · &nbsp; 僅限編輯器 &nbsp; · &nbsp; <a href="#installation">安裝</a> &nbsp; · &nbsp; <a href="#usage">使用指南</a></p>
@@ -22,7 +22,7 @@
 
 將物件拖曳到頂端工具列即可加入收藏。點選收藏會選取並醒目顯示物件，即使上層已收合也能直接定位。拖曳可調整順序，按滑鼠中鍵可移除收藏。開啟 **「顯示收藏名稱」** 後，圖示旁會顯示物件名稱。
 
-<p align="center"><img src="bookmark.svg" alt="將物件拖曳到收藏列，再點選收藏以選取物件"></p>
+<p align="center"><img src="assets/demos/bookmark.svg" alt="將物件拖曳到收藏列，再點選收藏以選取物件"></p>
 
 ### 列色彩與物件圖示
 
@@ -30,13 +30,13 @@
 
 列色彩儲存在個人設定中。在同一個調色盤選擇物件圖示，則會直接變更 Unity 物件。
 
-<p align="center"><img src="zh-TW/color.svg" alt="單列上色與整個分支上色的效果比較"></p>
+<p align="center"><img src="assets/demos/zh-TW/color.svg" alt="單列上色與整個分支上色的效果比較"></p>
 
 ### 元件控制與浮動檢查器
 
 對於有啟用核取方塊的元件，**點選元件圖示**即可啟用或停用。**按住 Alt 點選圖示**可開啟浮動檢查器，保留目前的選取狀態。點選圖釘可固定視窗，右鍵點選單一元件圖示可開啟 Unity 快顯選單。
 
-<p align="center"><img src="zh-TW/inspect.svg" alt="在階層視窗旁開啟元件檢查器，原本選取的物件保持不變"></p>
+<p align="center"><img src="assets/demos/zh-TW/inspect.svg" alt="在階層視窗旁開啟元件檢查器，原本選取的物件保持不變"></p>
 
 <a id="installation" name="installation"></a>
 

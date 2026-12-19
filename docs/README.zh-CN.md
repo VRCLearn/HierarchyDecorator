@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> &nbsp; · &nbsp; <a href="README.ja.md">日本語</a> &nbsp; · &nbsp; <a href="README.ko.md">한국어</a> &nbsp; · &nbsp; <strong>简体中文</strong> &nbsp; · &nbsp; <a href="README.zh-TW.md">繁體中文</a>
+  <a href="../README.md">English</a> &nbsp; · &nbsp; <a href="README.ja-JP.md">日本語</a> &nbsp; · &nbsp; <a href="README.ko-KR.md">한국어</a> &nbsp; · &nbsp; <strong>简体中文</strong> &nbsp; · &nbsp; <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-<h1 align="center"><img src="zh-CN/hierarchy.svg" width="100%" alt="HierarchyDecorator 为 Unity 层级窗口添加书签、分支配色和组件图标"></h1>
+<h1 align="center"><img src="assets/demos/zh-CN/hierarchy.svg" width="100%" alt="HierarchyDecorator 为 Unity 层级窗口添加书签、分支配色和组件图标"></h1>
 
 <p align="center">
-  <a href="#install-via-git"><img src="zh-CN/upm.svg" alt="通过 Git 安装"></a>
-  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="zh-CN/download.svg" alt="下载 .unitypackage"></a>
-  <a href="https://vrclearn.github.io/HierarchyDecorator/"><img src="zh-CN/vpm.svg" alt="通过 VPM 安装"></a>
+  <a href="#install-via-git"><img src="assets/buttons/zh-CN/upm.svg" alt="通过 Git 安装"></a>
+  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="assets/buttons/zh-CN/download.svg" alt="下载 .unitypackage"></a>
+  <a href="https://vrclearn.github.io/HierarchyDecorator/"><img src="assets/buttons/zh-CN/vpm.svg" alt="通过 VPM 安装"></a>
 </p>
 
 <p align="center">Unity 2022.3+ &nbsp; · &nbsp; 仅限编辑器 &nbsp; · &nbsp; <a href="#installation">安装</a> &nbsp; · &nbsp; <a href="#usage">使用指南</a></p>
@@ -22,7 +22,7 @@
 
 把对象拖到顶部工具栏即可添加书签。点击书签会选中并高亮对象，即使上级分支已折叠也能直接定位。拖动书签可调整顺序，点击鼠标中键可移除书签。开启 **「显示收藏名称」** 后，图标旁会显示对象名。
 
-<p align="center"><img src="bookmark.svg" alt="将对象拖到书签栏，再点击书签选中对象"></p>
+<p align="center"><img src="assets/demos/bookmark.svg" alt="将对象拖到书签栏，再点击书签选中对象"></p>
 
 ### 行颜色与对象图标
 
@@ -30,13 +30,13 @@
 
 行颜色保存在个人设置中。在同一调色板中选择对象图标则会直接修改 Unity 对象。
 
-<p align="center"><img src="zh-CN/color.svg" alt="单行上色与整个分支上色的效果对比"></p>
+<p align="center"><img src="assets/demos/zh-CN/color.svg" alt="单行上色与整个分支上色的效果对比"></p>
 
 ### 组件开关与浮动检查器
 
 对于带有启用复选框的组件，**点击组件图标**即可切换启用状态。**按住 Alt 点击图标**可打开浮动检查器，保持当前选择。点击图钉可固定窗口，右键点击单个组件图标可打开 Unity 上下文菜单。
 
-<p align="center"><img src="zh-CN/inspect.svg" alt="在层级窗口旁打开组件检查器，原本选中的对象保持不变"></p>
+<p align="center"><img src="assets/demos/zh-CN/inspect.svg" alt="在层级窗口旁打开组件检查器，原本选中的对象保持不变"></p>
 
 <a id="installation" name="installation"></a>
 
