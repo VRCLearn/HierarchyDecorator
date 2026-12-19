@@ -14,6 +14,9 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(manifest["name"], "com.vrclearn.hierarchydecorator")
         self.assertEqual(manifest["license"], "MIT OR Apache-2.0")
         self.assertNotIn("zipSHA256", manifest)
+        # Let the builder link to the license section at the release tag.
+        self.assertNotIn("licensesUrl", manifest)
+        self.assertIn("## License", (ROOT / "README.md").read_text(encoding="utf-8").splitlines())
         self.assertTrue(manifest["author"]["email"])
         self.assertEqual(set(manifest.get("vpmDependencies", {})), set(["com.vrclearn.vrcicons"]))
         self.assertEqual(json.loads((ROOT / "source.json").read_bytes())["githubRepos"][0]["packages"], ["com.vrclearn.hierarchydecorator"])
