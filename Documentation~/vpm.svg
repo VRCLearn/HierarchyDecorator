@@ -2,12 +2,12 @@
   <title>Install with VPM</title>
   <style>
     rect { fill:none; stroke:#707974 }
-    path { stroke:#006b56 }
-    text { fill:#006b56 }
+    path { stroke:#156b54 }
+    text { fill:#156b54 }
     @media (prefers-color-scheme: dark) {
       rect { fill:none; stroke:#89938e }
-      path { stroke:#74dfbd }
-      text { fill:#74dfbd }
+      path { stroke:#88d6ba }
+      text { fill:#88d6ba }
     }
   </style>
   <rect x="2.5" y="4.5" width="169" height="39" rx="19.5"/>
