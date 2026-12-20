@@ -9,9 +9,9 @@
 <h1 align="center"><img src="docs/assets/demos/en-US/hierarchy.svg" width="100%" alt="HierarchyDecorator — bookmarks, colored branches and component icons for the Unity Hierarchy"></h1>
 
 <p align="center">
-  <a href="#install-via-git"><img src="docs/assets/buttons/en-US/upm.svg" alt="Install via Git"></a>
-  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="docs/assets/buttons/en-US/download.svg" alt="Download .unitypackage"></a>
   <a href="https://vrclearn.github.io/HierarchyDecorator/"><img src="docs/assets/buttons/en-US/vpm.svg" alt="Install with VPM"></a>
+  <a href="https://github.com/VRCLearn/HierarchyDecorator/releases/latest"><img src="docs/assets/buttons/en-US/download.svg" alt="Download .unitypackage"></a>
+  <a href="#install-via-git"><img src="docs/assets/buttons/en-US/upm.svg" alt="Install via Git"></a>
 </p>
 
 <p align="center">Unity 2022.3+ &nbsp; · &nbsp; Editor only &nbsp; · &nbsp; <a href="#installation">Installation</a> &nbsp; · &nbsp; <a href="#usage">User guide</a></p>
