@@ -37,11 +37,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: VRCLearn/VPM-Builder-Action
-          ref: main
+          ref: 86280ba91c8036e5ce24d9c934bb9c305a662568
           path: .builder
           persist-credentials: false
       - name: Verify both archives and package metadata
         run: >-
           python -B .builder/tools/build_package.py --repository "${{ github.repository }}"
           --revision "${{ github.sha }}" --output dist/preview --check-listing
+          --package Packages/com.vrclearn.hierarchydecorator
           --unity-root "Assets/VRCLearn/HierarchyDecorator" --root-guid "dcbe82a2298156a6827faa55e44e9bd5"
