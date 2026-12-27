@@ -1,14 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="230" height="48" viewBox="0 0 230 48" lang="en-US">
   <title>Download .unitypackage</title>
   <style>
-    rect { fill:#cee9dc;  }
-    path { stroke:#344c43 }
-    text { fill:#344c43 }
-    @media (prefers-color-scheme: dark) {
-      rect { fill:#344c43;  }
-      path { stroke:#cee9dc }
-      text { fill:#cee9dc }
-    }
+    rect { fill:#cee9dc } path { stroke:#344c43 } text { fill:#344c43 }
+    @media (prefers-color-scheme: dark) { rect { fill:#344c43 } path { stroke:#cee9dc } text { fill:#cee9dc } }
   </style>
   <rect x="2" y="4" width="226" height="40" rx="20"/>
   <path transform="translate(18 15) scale(.75)" d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
