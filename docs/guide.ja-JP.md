@@ -116,10 +116,10 @@ https://vrclearn.github.io/HierarchyDecorator/index.json
 パックを作るには、エディターコードに次のアセンブリ属性を追加し、`Example.Icons` を同じアセンブリ内のプロバイダークラスの完全名に置き換えます。
 
 ```csharp
-[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconRules", "Example.Icons")]
+[assembly: System.Reflection.AssemblyMetadata("VRCLearn.EditorIconRules", "Example.Icons")]
 ```
 
-登録したクラスに `public static void RegisterRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)` を実装します。コンポーネント型、元のアイコンの GUID とローカルファイル ID、テクスチャを生成する関数を渡します。未設定の場合は `null, 0` を指定します。派生型にも自動で適用され、最も近い型、アセンブリの完全名の序数順、登録順の順に優先されます。一致しない場合は元のアイコンを表示します。
+登録したクラスに `public static void RegisterComponentRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)` を実装します。コンポーネント型、元のアイコンの GUID とローカルファイル ID、テクスチャを生成する関数を渡します。未設定の場合は `null, 0` を指定します。派生型にも自動で適用され、最も近い型、アセンブリの完全名の序数順、登録順の順に優先されます。一致しない場合は元のアイコンを表示します。
 
 </details>
 

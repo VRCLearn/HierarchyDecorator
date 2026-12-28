@@ -28,11 +28,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 if (assembly.IsDynamic) continue;
                 foreach (var metadata in assembly.GetCustomAttributes<AssemblyMetadataAttribute>())
                 {
-                    if (metadata.Key != "UnityDecorator.ComponentIconRules" || string.IsNullOrEmpty(metadata.Value))
+                    if (metadata.Key != "VRCLearn.EditorIconRules" || string.IsNullOrEmpty(metadata.Value))
                         continue;
                     try
                     {
-                        var method = assembly.GetType(metadata.Value)?.GetMethod("RegisterRules",
+                        var method = assembly.GetType(metadata.Value)?.GetMethod("RegisterComponentRules",
                             BindingFlags.Public | BindingFlags.Static, null,
                             new[] { typeof(Action<Type, string, long, Func<Texture2D>>) }, null);
                         if (method == null || method.ReturnType != typeof(void) || method.ContainsGenericParameters) continue;

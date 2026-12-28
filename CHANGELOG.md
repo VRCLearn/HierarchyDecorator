@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ### Changed
 
-- Match icon pack rules against each script's assigned icon before applying overrides. The closest matching type wins. Update icon packs to the `UnityDecorator.ComponentIconRules` contract.
+- Match icon pack rules against each script's assigned icon before applying overrides. The closest matching type wins. Update icon packs to the `VRCLearn.EditorIconRules` contract.
 
 ## [2.3.0] - 2026-12-17
 
