@@ -22,7 +22,7 @@ https://github.com/VRCLearn/HierarchyDecorator.git?path=/Packages/com.vrclearn.h
 
 ### VPM & UnityPackage
 
-**VCC 또는 ALCOMD3를 사용하시나요?** [VPM 저장소를 추가](https://vrclearn.github.io/HierarchyDecorator/)한 다음 프로젝트에 **HierarchyDecorator**를 설치하세요. VPM이 [VRCIcons](https://github.com/VRCLearn/VRCIcons) 1.0.0 이상도 함께 설치합니다.
+**VCC 또는 ALCOMD3를 사용하시나요?** [VPM 저장소를 추가](https://vrclearn.github.io/HierarchyDecorator/)한 다음 프로젝트에 **HierarchyDecorator**를 설치하세요. VPM이 EditorIcons와 VRCIcons를 함께 설치합니다.
 
 <details>
 <summary><strong>VPM 저장소 직접 추가</strong></summary>
@@ -42,7 +42,7 @@ https://vrclearn.github.io/HierarchyDecorator/index.json
 
 </details>
 
-**UPM과 UnityPackage**는 VPM 종속 패키지를 설치하지 않습니다. 다른 Decorator 패키지나 VRCIcons 없이도 사용할 수 있습니다.
+Git 또는 UnityPackage로 설치하면 Unity 기본 아이콘을 사용할 수 있습니다. 아이콘 팩을 사용하려면 [EditorIcons](https://github.com/VRCLearn/EditorIcons)와 VRCIcons 같은 팩을 설치하세요.
 
 <a id="usage" name="usage"></a>
 

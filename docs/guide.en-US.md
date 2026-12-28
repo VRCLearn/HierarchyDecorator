@@ -18,7 +18,7 @@ For a local checkout, choose **Add package from disk** and select `Packages/com.
 
 ### VPM & UnityPackage
 
-**Using VCC or ALCOMD3?** [Add the VPM repository](https://vrclearn.github.io/HierarchyDecorator/), then install **HierarchyDecorator** in your project. VPM includes [VRCIcons](https://github.com/VRCLearn/VRCIcons) 1.0.0 or later.
+**Using VCC or ALCOMD3?** [Add the VPM repository](https://vrclearn.github.io/HierarchyDecorator/), then install **HierarchyDecorator** in your project. VPM installs EditorIcons and VRCIcons.
 
 <details>
 <summary><strong>Manual VPM repository URL</strong></summary>
@@ -38,7 +38,7 @@ Download the `.unitypackage` from the [latest release](https://github.com/VRCLea
 
 </details>
 
-**UPM and UnityPackage** do not install VPM dependencies. This tool works independently of the other Decorator packages and VRCIcons.
+Git and UnityPackage installs use Unity icons by default. To enable icon packs, install [EditorIcons](https://github.com/VRCLearn/EditorIcons) and a pack such as VRCIcons.
 
 ## Usage
 

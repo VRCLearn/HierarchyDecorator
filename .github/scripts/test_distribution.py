@@ -18,7 +18,7 @@ class PackageTests(unittest.TestCase):
         self.assertNotIn("licensesUrl", manifest)
         self.assertIn("## License", (ROOT / "README.md").read_text(encoding="utf-8").splitlines())
         self.assertTrue(manifest["author"]["email"])
-        self.assertEqual(set(manifest.get("vpmDependencies", {})), set(["com.vrclearn.vrcicons"]))
+        self.assertEqual(set(manifest.get("vpmDependencies", {})), {"com.vrclearn.vrcicons", "com.vrclearn.editoricons"})
         self.assertEqual(json.loads((ROOT / "source.json").read_bytes())["githubRepos"][0]["packages"], ["com.vrclearn.hierarchydecorator"])
         self.assertEqual(manifest["legacyFolders"], {"Assets/VRCLearn/HierarchyDecorator": "dcbe82a2298156a6827faa55e44e9bd5"})
 
@@ -28,6 +28,9 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(assembly["name"], "VRCLearn.HierarchyDecorator.Editor")
         self.assertEqual(assembly["includePlatforms"], ["Editor"])
         self.assertFalse(assembly.get("references"))
+        # VPM installs EditorIcons, but the Unity project and UPM package must load without it.
+        for path in (ROOT / "Packages/manifest.json", PACKAGE / "package.json"):
+            self.assertNotIn("com.vrclearn.editoricons", json.loads(path.read_bytes()).get("dependencies", {}))
         self.assertEqual(assembly["rootNamespace"], assembly["name"])
         for source in PACKAGE.rglob("*.cs"):
             if any(part.endswith("~") for part in source.parts):

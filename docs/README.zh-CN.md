@@ -44,6 +44,8 @@
 
 ## 通过 Git 安装
 
+通过 Git 或 UnityPackage 安装时，默认使用 Unity 原图标。需要额外图标时，再安装 [EditorIcons](https://github.com/VRCLearn/EditorIcons) 和 VRCIcons 等图标库。
+
 在 Unity 中选择 **Window → Package Manager → + → Add package from git URL**，粘贴下方地址并点击 **Add**。
 
 ```text

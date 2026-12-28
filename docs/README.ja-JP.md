@@ -44,6 +44,8 @@
 
 ## Git でインストール
 
+Git または UnityPackage でインストールした場合は Unity 標準のアイコンを使用できます。アイコンパックを使う場合のみ [EditorIcons](https://github.com/VRCLearn/EditorIcons) と VRCIcons などのパックを追加してください。
+
 Unity で **Window → Package Manager → + → Add package from git URL** を選び、次の URL を貼り付けて **Add** を押します。
 
 ```text

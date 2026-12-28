@@ -1,5 +1,7 @@
 # Contributing to HierarchyDecorator
 
+Test the standalone project with Unity icons first. To check icon overrides, install [EditorIcons](https://github.com/VRCLearn/EditorIcons) and an icon pack.
+
 Open an issue with a short reproduction and the exact Unity version before proposing a change to editor interactions. Keep examples free of third-party project files, SDK distributions and personal settings. Contributions to the current package must be available under both MIT and Apache-2.0 so that recipients can choose either license.
 
 ## Verify a change

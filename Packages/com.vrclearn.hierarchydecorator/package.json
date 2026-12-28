@@ -46,6 +46,7 @@
     },
     "dependencies": {},
     "vpmDependencies": {
+        "com.vrclearn.editoricons": ">=1.0.0",
         "com.vrclearn.vrcicons": ">=1.0.0"
     },
     "changelogUrl": "https://github.com/VRCLearn/HierarchyDecorator/blob/main/CHANGELOG.md",

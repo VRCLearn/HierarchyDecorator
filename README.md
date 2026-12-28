@@ -42,6 +42,8 @@ Row colors are personal. Choosing an object icon in the same palette changes the
 
 ## Install via Git
 
+Git and UnityPackage installs use Unity icons by default. To enable icon packs, install [EditorIcons](https://github.com/VRCLearn/EditorIcons) and a pack such as VRCIcons.
+
 In Unity, choose **Window → Package Manager → + → Add package from git URL**, paste the URL below and select **Add**.
 
 ```text

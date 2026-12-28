@@ -44,6 +44,8 @@
 
 ## Git으로 설치
 
+Git 또는 UnityPackage로 설치하면 Unity 기본 아이콘을 사용할 수 있습니다. 아이콘 팩을 사용하려면 [EditorIcons](https://github.com/VRCLearn/EditorIcons)와 VRCIcons 같은 팩을 설치하세요.
+
 Unity에서 **Window → Package Manager → + → Add package from git URL** 을 선택하고 아래 URL을 붙여넣은 후 **Add** 를 누릅니다.
 
 ```text
