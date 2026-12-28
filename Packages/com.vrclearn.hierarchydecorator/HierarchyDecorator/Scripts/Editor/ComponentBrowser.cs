@@ -25,8 +25,9 @@ namespace VRCLearn.HierarchyDecorator.Editor
             internal string key;
             internal int section;
             internal GUIContent label;
-            internal Texture icon;
-            internal bool useOverrides;
+
+            internal Texture Icon() => type == null ? ComponentStrip.Icon(null) :
+                ComponentIconProviders.Display(type, null) ?? EditorGUIUtility.ObjectContent(null, typeof(MonoScript)).image;
         }
 
         private readonly List<Entry> catalog = new List<Entry>();
@@ -319,19 +320,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 policy.Set(entry.key, !visible);
             if (e.type != EventType.Repaint)
                 return;
-            if (entry.icon == null || entry.useOverrides != ComponentIconProviders.Enabled)
-            {
-                entry.useOverrides = ComponentIconProviders.Enabled;
-                entry.icon = entry.type == null ? ComponentStrip.Icon(null) :
-                    ComponentIconProviders.Get(entry.type) ?? EditorGUIUtility.ObjectContent(null, entry.type).image
-                    ?? EditorGUIUtility.ObjectContent(null, typeof(MonoScript)).image;
-            }
+            var icon = entry.Icon();
             var color = GUI.color;
             if (entry.type == null || !visible)
                 GUI.color *= new Color(1, 1, 1, 0.62f);
             // Source textures can be much larger than one row. Measure the name separately.
-            if (entry.icon != null)
-                GUI.DrawTexture(new Rect(cell.x + 18, cell.y + 1, 16, 16), entry.icon, ScaleMode.ScaleToFit);
+            if (icon != null)
+                GUI.DrawTexture(new Rect(cell.x + 18, cell.y + 1, 16, 16), icon, ScaleMode.ScaleToFit);
             cell.xMin += 35;
             var style = EditorStyles.label.CalcSize(entry.label).x > cell.width ? EditorStyles.miniLabel : EditorStyles.label;
             GUI.Label(cell, entry.label, style);

@@ -116,10 +116,10 @@ https://vrclearn.github.io/HierarchyDecorator/index.json
 팩을 만들려면 다음 어셈블리 특성을 에디터 코드에 추가하고 `Example.Icons`를 같은 어셈블리에 있는 제공자 클래스의 전체 이름으로 바꾸세요.
 
 ```csharp
-[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconProvider", "Example.Icons")]
+[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconRules", "Example.Icons")]
 ```
 
-해당 클래스에 `public static UnityEngine.Texture2D Get(System.Type type)`를 구현합니다. 지원하는 유형에는 아이콘을, 나머지에는 `null`을 반환하세요. HierarchyDecorator는 어셈블리 전체 이름을 서수 순으로 검사해 처음 발견한 null이 아닌 아이콘을 사용합니다. 제공자가 아이콘을 반환하지 않으면 Unity 아이콘을 유지합니다. 팩에서 HierarchyDecorator를 참조할 필요는 없습니다.
+등록한 클래스에 `public static void RegisterRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)` 메서드를 구현합니다. 컴포넌트 타입, 원래 아이콘의 GUID와 로컬 파일 ID, 텍스처 생성 함수를 전달합니다. 아이콘이 지정되지 않은 경우 `null, 0`을 사용합니다. 파생 타입에도 자동으로 적용되며 가장 가까운 타입, 어셈블리 전체 이름의 서수 순서, 등록 순서로 우선합니다. 일치하는 규칙이 없으면 원래 아이콘을 유지합니다.
 
 </details>
 

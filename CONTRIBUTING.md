@@ -23,6 +23,6 @@ Use a new disposable path each time. Launch the matching Unity Editor with `-pro
 
 ### Optional component icons
 
-An Editor assembly can declare `[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconProvider", "Example.Icons")]` and implement `public static UnityEngine.Texture2D Get(System.Type type)` on that class. Return null for unsupported types. Providers are queried in assembly name order until one supplies a texture. The component strip and preferences use the same lookup. Keep the method fast and cache generated textures. Test standalone and with the extension installed.
+An Editor assembly can declare `[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconRules", "Example.Icons")]` and implement `public static void RegisterRules(Action<Type, string, long, Func<Texture2D>> add)`. Register the component type, expected source texture GUID and local file ID (null and 0 for an unassigned script), and a lazy artwork factory. The concrete script determines the source even for inherited rules. Unknown sources remain untouched. Match the closest type first, then assembly name in ordinal order and registration order. Factories return null to decline and must invalidate generated artwork when inputs change. Test with and without an icon pack.
 
 Check both a current Unity 2022.3 Editor and Unity 6 when changing native window interaction. Include screenshots for visual changes, and test with and without the optional SDKs when changing icon resolution.

@@ -237,12 +237,21 @@ namespace HierarchyDecoratorCI
             Call(policy,"Invalidate");
             Check((int)Call(strip,"Collect",sample,options) == 3 && (int)Call(strip,"Visible",4,1) == 1 &&
                 (int)Call(strip,"Visible",4,0) == 3 && (int)Call(strip,"Visible",2,0) == 1, "Icon limits and overflow reservation");
-            var artwork = (IDictionary)strip.GetField("Artwork", Any).GetValue(null);
-            foreach (var behaviour in sample.GetComponents<MonoBehaviour>())
-                artwork[behaviour.GetType()] = EditorGUIUtility.whiteTexture;
-            Check((int)Call(strip,"Collect",sample,options) == 3 &&
-                ((string)Call(strip,"Describe",0,3)).Split('\n').Length == 3,
-                "Different component types sharing one icon stay separate");
+            var scripts = sample.GetComponents<MonoBehaviour>().Select(MonoScript.FromMonoBehaviour).ToArray();
+            var originals = scripts.Select(EditorGUIUtility.GetIconForObject).ToArray();
+            try
+            {
+                foreach (var probeScript in scripts)
+                    EditorGUIUtility.SetIconForObject(probeScript, EditorGUIUtility.whiteTexture);
+                Check((int)Call(strip,"Collect",sample,options) == 3 &&
+                    ((string)Call(strip,"Describe",0,3)).Split('\n').Length == 3,
+                    "Different component types sharing one icon stay separate");
+            }
+            finally
+            {
+                for (int j = 0; j < scripts.Length; j++)
+                    EditorGUIUtility.SetIconForObject(scripts[j], originals[j]);
+            }
             Call(strip, "Refresh");
             foreach (var behaviour in sample.GetComponents<MonoBehaviour>())
             {

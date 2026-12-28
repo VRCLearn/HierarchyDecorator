@@ -110,10 +110,10 @@ HierarchyDecorator uses Unity's component icons by default. Install a compatible
 To create a pack, add this assembly attribute to your editor code and replace `Example.Icons` with the full name of your provider class in the same assembly.
 
 ```csharp
-[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconProvider", "Example.Icons")]
+[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconRules", "Example.Icons")]
 ```
 
-Implement `public static UnityEngine.Texture2D Get(System.Type type)` on that class. Return an icon for supported types and `null` for all others. HierarchyDecorator checks assemblies in ordinal order by full name and uses the first non-null icon. If no provider supplies one, Unity's icon remains in use. Your pack needs no reference to HierarchyDecorator.
+Implement `public static void RegisterRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)` on the registered class. Pass the component type, the original icon’s GUID and local file ID, and a texture factory. Use `null, 0` for an unassigned icon. Rules apply to subclasses automatically. The closest matching type wins, then assembly full name in ordinal order, then registration order. Unmatched icons stay unchanged.
 
 </details>
 

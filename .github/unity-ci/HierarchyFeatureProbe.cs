@@ -434,7 +434,7 @@ namespace HierarchyDecoratorCI
             yield return 0.25f;
             Check(results.Count == 1 && (Type)Field(results[0],"type") == typeof(ActiveToggleProbe),
                 "Drop adds a script to its group once");
-            Check(Field(results[0],"icon") is Texture,"Script type has an icon without an instance");
+            Check(Call(results[0],"Icon") is Texture,"Script type has an icon without an instance");
             Capture("components-group",preview);
             string member = Key(0);
             ClickIn(preview,160,firstResult + 52);

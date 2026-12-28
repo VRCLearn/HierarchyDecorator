@@ -36,7 +36,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
         [SerializeField] private Rect popupBounds;
         private UnityEditor.Editor inspector;
         private GUIContent headerLabel;
-        private Texture titleIcon;
         private Vector2 pointerStart;
         private Vector2 windowStart;
         private bool boundsQueued;
@@ -281,13 +280,8 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (component == null)
                 return;
 
-            if (headerLabel == null)
-            {
-                headerLabel = new GUIContent(ObjectNames.GetInspectorTitle(component));
-                titleIcon = ComponentStrip.Icon(component);
-                if (titleIcon == null)
-                    titleIcon = EditorGUIUtility.ObjectContent(component, component.GetType()).image;
-            }
+            headerLabel ??= new GUIContent(ObjectNames.GetInspectorTitle(component));
+            var titleIcon = ComponentIconProviders.Display(component.GetType(), component);
 
             var header = new Rect(0f, 0f, popupBounds.width, HeaderHeight);
             header.width -= 2f * FrameWidth;

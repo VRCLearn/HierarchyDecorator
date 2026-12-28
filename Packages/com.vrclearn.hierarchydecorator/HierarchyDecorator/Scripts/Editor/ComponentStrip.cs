@@ -22,14 +22,11 @@ namespace VRCLearn.HierarchyDecorator.Editor
         // Reuse the working set for the next row. A popup takes its own snapshot.
         private static readonly List<Component> Attached = new List<Component>();
         private static readonly List<Group> Slots = new List<Group>();
-        private static readonly Dictionary<Type, Texture> Artwork = new Dictionary<Type, Texture>();
         private static readonly Dictionary<Type, string> Labels = new Dictionary<Type, string>();
         private static readonly StringBuilder Summary = new StringBuilder();
         private static readonly GUIContent More = new GUIContent();
         private static readonly Dictionary<int, string> Counts = new Dictionary<int, string>();
         private static readonly GUIContent Missing = new GUIContent();
-        private static bool darkSkin;
-        private static bool useOverrides;
         private static int count;
         private static bool missing;
         private static readonly Action<Rect, UnityEngine.Object, int> ContextMenu =
@@ -38,7 +35,6 @@ namespace VRCLearn.HierarchyDecorator.Editor
 
         internal static void Refresh()
         {
-            Artwork.Clear();
             Labels.Clear();
             Attached.Clear();
             foreach (var slot in Slots)
@@ -53,22 +49,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             if (c == null)
                 return EditorGUIUtility.IconContent("console.warnicon.sml").image;
-            bool dark = EditorGUIUtility.isProSkin;
-            bool enabled = ComponentIconProviders.Enabled;
-            if (darkSkin != dark || useOverrides != enabled)
-            {
-                darkSkin = dark;
-                useOverrides = enabled;
-                Artwork.Clear();
-            }
-            Type type = c.GetType();
-            if (Artwork.TryGetValue(type, out var icon) && icon != null)
-                return icon;
-            icon = ComponentIconProviders.Get(type);
-            if (icon == null)
-                icon = EditorGUIUtility.ObjectContent(c, type).image;
-            Artwork[type] = icon;
-            return icon;
+            return ComponentIconProviders.Display(c.GetType(), c);
         }
 
         internal static bool Switch(Component component, bool enabled)

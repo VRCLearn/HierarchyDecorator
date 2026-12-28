@@ -116,10 +116,10 @@ HierarchyDecorator 默认使用 Unity 组件图标。安装适用的图标包后
 制作图标包时，在编辑器代码中加入以下程序集特性，并将 `Example.Icons` 替换为同一程序集内提供程序类的完整名称。
 
 ```csharp
-[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconProvider", "Example.Icons")]
+[assembly: System.Reflection.AssemblyMetadata("UnityDecorator.ComponentIconRules", "Example.Icons")]
 ```
 
-在该类中实现 `public static UnityEngine.Texture2D Get(System.Type type)`。对支持的类型返回图标，其余返回 `null`。HierarchyDecorator 按程序集全名的序号顺序检查，采用首个非空图标。若都未提供，则继续使用 Unity 图标。图标包无需引用 HierarchyDecorator。
+在注册的类中实现 `public static void RegisterRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)`。依次传入组件类型、原图标的 GUID 和本地文件 ID、生成图标的委托。未指定图标用 `null, 0`。规则自动适用于派生类，优先匹配最具体的类型，再按程序集全名的序数顺序和注册顺序选择。没有匹配时保留原图标。
 
 </details>
 
