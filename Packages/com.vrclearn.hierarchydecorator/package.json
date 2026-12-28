@@ -1,7 +1,7 @@
 {
     "name": "com.vrclearn.hierarchydecorator",
     "displayName": "HierarchyDecorator",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "unity": "2022.3",
     "description": "Enhance the Unity Hierarchy with component icons, object controls, bookmarks, colors and tree guides.",
     "localizations": {
@@ -47,11 +47,11 @@
     "dependencies": {},
     "vpmDependencies": {
         "com.vrclearn.editoricons": ">=1.0.0",
-        "com.vrclearn.vrcicons": ">=1.0.0"
+        "com.vrclearn.vrcicons": ">=1.3.0"
     },
     "changelogUrl": "https://github.com/VRCLearn/HierarchyDecorator/blob/main/CHANGELOG.md",
     "legacyFolders": {
         "Assets/VRCLearn/HierarchyDecorator": "dcbe82a2298156a6827faa55e44e9bd5"
     },
-    "url": "https://github.com/VRCLearn/HierarchyDecorator/releases/download/2.3.0/com.vrclearn.hierarchydecorator-2.3.0.zip"
+    "url": "https://github.com/VRCLearn/HierarchyDecorator/releases/download/2.4.0/com.vrclearn.hierarchydecorator-2.4.0.zip"
 }

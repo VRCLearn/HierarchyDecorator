@@ -48,15 +48,15 @@
     ],
     "vpmRepos": [
         {
-            "url": "https://vrclearn.github.io/VRCIcons/index.json",
-            "packages": [
-                "com.vrclearn.vrcicons"
-            ]
-        },
-        {
             "url": "https://vrclearn.github.io/EditorIcons/index.json",
             "packages": [
                 "com.vrclearn.editoricons"
+            ]
+        },
+        {
+            "url": "https://vrclearn.github.io/VRCIcons/index.json",
+            "packages": [
+                "com.vrclearn.vrcicons"
             ]
         }
     ]
