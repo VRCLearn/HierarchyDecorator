@@ -105,15 +105,9 @@ Under **Visual → Heading Styles**, drag to reorder, edit or disable rules, and
 <details>
 <summary><strong>Optional component icon packs · setup and provider API</strong></summary>
 
-HierarchyDecorator uses Unity's component icons by default. Install a compatible icon pack to use its icons in both the Hierarchy and the component browser. HierarchyDecorator discovers packs automatically when Unity loads their editor assemblies.
+EditorIcons discovers installed icon packs and resolves component icons for HierarchyDecorator. Open **Tools → EditorIcons** to search by icon name or component type, filter by pack and category, compare sizes and themes, and copy C# references.
 
-To create a pack, add this assembly attribute to your editor code and replace `Example.Icons` with the full name of your provider class in the same assembly.
-
-```csharp
-[assembly: System.Reflection.AssemblyMetadata("VRCLearn.EditorIconRules", "Example.Icons")]
-```
-
-Implement `public static void RegisterComponentRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)` on the registered class. Pass the component type, the original icon’s GUID and local file ID, and a texture factory. Use `null, 0` for an unassigned icon. Rules apply to subclasses automatically. The closest matching type wins, then assembly full name in ordinal order, then registration order. Unmatched icons stay unchanged.
+[RegisterPack · RegisterIcons · RegisterComponentRules](https://github.com/VRCLearn/EditorIcons/blob/main/docs/guide.en-US.md#publishing-rules)
 
 </details>
 

@@ -111,15 +111,9 @@ Git 또는 UnityPackage로 설치하면 Unity 기본 아이콘을 사용할 수 
 <details>
 <summary><strong>선택적 컴포넌트 아이콘 팩 · 설정과 제공자 API</strong></summary>
 
-기본적으로 Unity 컴포넌트 아이콘을 사용합니다. 지원되는 아이콘 팩을 설치하면 계층 창과 컴포넌트 브라우저 양쪽에 적용됩니다. Unity가 에디터 어셈블리를 로드할 때 HierarchyDecorator가 팩을 자동으로 찾습니다.
+EditorIcons가 설치된 아이콘 팩을 찾아 HierarchyDecorator에 컴포넌트 아이콘을 제공합니다. **Tools → EditorIcons**에서 아이콘 이름이나 컴포넌트 타입을 검색하고 팩과 카테고리로 필터링할 수 있습니다. 크기와 테마를 바꾸고 C# 참조를 복사할 수 있습니다.
 
-팩을 만들려면 다음 어셈블리 특성을 에디터 코드에 추가하고 `Example.Icons`를 같은 어셈블리에 있는 제공자 클래스의 전체 이름으로 바꾸세요.
-
-```csharp
-[assembly: System.Reflection.AssemblyMetadata("VRCLearn.EditorIconRules", "Example.Icons")]
-```
-
-등록한 클래스에 `public static void RegisterComponentRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)` 메서드를 구현합니다. 컴포넌트 타입, 원래 아이콘의 GUID와 로컬 파일 ID, 텍스처 생성 함수를 전달합니다. 아이콘이 지정되지 않은 경우 `null, 0`을 사용합니다. 파생 타입에도 자동으로 적용되며 가장 가까운 타입, 어셈블리 전체 이름의 서수 순서, 등록 순서로 우선합니다. 일치하는 규칙이 없으면 원래 아이콘을 유지합니다.
+[RegisterPack · RegisterIcons · RegisterComponentRules](https://github.com/VRCLearn/EditorIcons/blob/main/docs/guide.en-US.md#publishing-rules)
 
 </details>
 

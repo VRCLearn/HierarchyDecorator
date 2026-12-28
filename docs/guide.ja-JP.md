@@ -111,15 +111,9 @@ Git または UnityPackage でインストールした場合は Unity 標準の�
 <details>
 <summary><strong>任意のコンポーネントアイコンパック · 導入とプロバイダー API</strong></summary>
 
-既定では Unity のコンポーネントアイコンを使用します。対応するパックを導入すると、ヒエラルキーとコンポーネントブラウザーの両方で使えます。Unity がエディター用アセンブリを読み込む際に自動で検出されます。
+EditorIcons がインストール済みのパックを検出し、HierarchyDecorator のコンポーネントアイコンを解決します。 **Tools → EditorIcons** でアイコン名や型名を検索し、パックやカテゴリで絞り込めます。サイズとテーマの切り替えや C# の参照のコピーもできます。
 
-パックを作るには、エディターコードに次のアセンブリ属性を追加し、`Example.Icons` を同じアセンブリ内のプロバイダークラスの完全名に置き換えます。
-
-```csharp
-[assembly: System.Reflection.AssemblyMetadata("VRCLearn.EditorIconRules", "Example.Icons")]
-```
-
-登録したクラスに `public static void RegisterComponentRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)` を実装します。コンポーネント型、元のアイコンの GUID とローカルファイル ID、テクスチャを生成する関数を渡します。未設定の場合は `null, 0` を指定します。派生型にも自動で適用され、最も近い型、アセンブリの完全名の序数順、登録順の順に優先されます。一致しない場合は元のアイコンを表示します。
+[RegisterPack · RegisterIcons · RegisterComponentRules](https://github.com/VRCLearn/EditorIcons/blob/main/docs/guide.en-US.md#publishing-rules)
 
 </details>
 

@@ -111,15 +111,9 @@ https://vrclearn.github.io/HierarchyDecorator/index.json
 <details>
 <summary><strong>可选组件图标包 · 安装与提供程序 API</strong></summary>
 
-HierarchyDecorator 默认使用 Unity 组件图标。安装适用的图标包后，层级窗口和组件浏览器都会使用其中的图标。Unity 加载编辑器程序集时会自动发现图标包。
+EditorIcons 自动发现已安装的图标库，为 HierarchyDecorator 解析组件图标。 通过 **Tools → EditorIcons** 按图标名称或组件类型搜索，按图标库和分类筛选，切换尺寸与深浅主题，并复制 C# 引用。
 
-制作图标包时，在编辑器代码中加入以下程序集特性，并将 `Example.Icons` 替换为同一程序集内提供程序类的完整名称。
-
-```csharp
-[assembly: System.Reflection.AssemblyMetadata("VRCLearn.EditorIconRules", "Example.Icons")]
-```
-
-在注册的类中实现 `public static void RegisterComponentRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)`。依次传入组件类型、原图标的 GUID 和本地文件 ID、生成图标的委托。未指定图标用 `null, 0`。规则自动适用于派生类，优先匹配最具体的类型，再按程序集全名的序数顺序和注册顺序选择。没有匹配时保留原图标。
+[RegisterPack · RegisterIcons · RegisterComponentRules](https://github.com/VRCLearn/EditorIcons/blob/main/docs/guide.en-US.md#publishing-rules)
 
 </details>
 

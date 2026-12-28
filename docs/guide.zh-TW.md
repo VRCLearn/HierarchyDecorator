@@ -111,15 +111,9 @@ https://vrclearn.github.io/HierarchyDecorator/index.json
 <details>
 <summary><strong>可選元件圖示補充包 · 安裝與提供者 API</strong></summary>
 
-HierarchyDecorator 預設使用 Unity 元件圖示。安裝適用的圖示補充包後，階層視窗和元件瀏覽器都會使用其中的圖示。Unity 載入編輯器組件時會自動發現圖示補充包。
+EditorIcons 自動尋找已安裝的圖示庫，為 HierarchyDecorator 解析元件圖示。 透過 **Tools → EditorIcons** 依圖示名稱或元件類型搜尋，依圖示庫和類別篩選，切換大小及深淺主題，並複製 C# 參照。
 
-製作圖示補充包時，在編輯器程式碼中加入以下組件特性，並將 `Example.Icons` 替換為同一組件內提供者類別的完整名稱。
-
-```csharp
-[assembly: System.Reflection.AssemblyMetadata("VRCLearn.EditorIconRules", "Example.Icons")]
-```
-
-在註冊的類別中實作 `public static void RegisterComponentRules(System.Action<System.Type, string, long, System.Func<UnityEngine.Texture2D>> add)`。依序傳入元件類型、原圖示的 GUID 和本機檔案 ID、產生圖示的委派。未指定圖示時使用 `null, 0`。規則自動套用至衍生類別，優先採用最具體的相符類型，再依組件全名的序數順序和註冊順序選擇。沒有符合的規則時保留原圖示。
+[RegisterPack · RegisterIcons · RegisterComponentRules](https://github.com/VRCLearn/EditorIcons/blob/main/docs/guide.en-US.md#publishing-rules)
 
 </details>
 
