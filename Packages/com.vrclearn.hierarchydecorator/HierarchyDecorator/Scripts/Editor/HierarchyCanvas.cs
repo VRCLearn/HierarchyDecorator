@@ -29,6 +29,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
         {
             if (Application.isBatchMode)
                 return;
+            EditorApplication.update += HierarchyProviders.Discover;
 #if UNITY_6000_4_OR_NEWER
             EditorApplication.hierarchyWindowItemByEntityIdOnGUI += Row;
 #else
@@ -63,10 +64,12 @@ namespace VRCLearn.HierarchyDecorator.Editor
                 GameObjectIconWindow.CancelRowPress();
             if (e.rawType == EventType.MouseUp || e.type == EventType.Ignore)
                 HierarchyActions.EndSwipe();
-            if (e.type != EventType.Repaint && e.type != EventType.MouseDown && e.type != EventType.MouseDrag &&
-                e.type != EventType.KeyDown && e.rawType != EventType.MouseUp && e.type != EventType.ContextClick)
-                return;
-            if (e.type != EventType.Repaint && (e.mousePosition.y < row.yMin || e.mousePosition.y >= row.yMax))
+            // IMGUI buttons need consistent control IDs across rows, including on drag-out and release.
+            bool handleRow = e.type == EventType.Repaint ||
+                (e.mousePosition.y >= row.yMin && e.mousePosition.y < row.yMax &&
+                (e.type == EventType.MouseDown || e.type == EventType.MouseDrag || e.type == EventType.KeyDown ||
+                    e.rawType == EventType.MouseUp || e.type == EventType.ContextClick));
+            if (!handleRow && !HierarchyProviders.Any)
                 return;
             var window = CurrentWindow();
             if (window == null || !HierarchyToolbar.WindowType.IsInstanceOfType(window))
@@ -80,20 +83,13 @@ namespace VRCLearn.HierarchyDecorator.Editor
 #endif
             if (obj == null)
             {
-                if (s.scenes || s.theme.sceneHighlight)
+                if (handleRow && (s.scenes || s.theme.sceneHighlight))
                     SceneRow(id, row, s);
                 return;
             }
             if (row.width <= 1 || (obj.hideFlags & HideFlags.HideInHierarchy) != 0)
                 return;
             var rename = EditorGUIUtility.editingTextField ? HierarchyToolbar.RenameField(window, obj) : null;
-
-            if (e.type == EventType.KeyDown)
-            {
-                if (rename == null)
-                    HierarchyActions.Shortcut(window, obj, row, s);
-                return;
-            }
 
             string name = obj.name;
             RowTitle title = s.headers ? s.theme.Resolve(name) : default;
@@ -134,6 +130,21 @@ namespace VRCLearn.HierarchyDecorator.Editor
                     Guides(row, obj.transform, s);
             }
 
+            var iconInput = row;
+            if (HierarchyProviders.Any)
+            {
+                right = HierarchyProviders.Draw(obj, row, textEnd, right);
+                if (!handleRow || e.type == EventType.Used)
+                    return;
+                if (right < row.xMax - 2)
+                    iconInput.xMax = right;
+            }
+            if (e.type == EventType.KeyDown)
+            {
+                if (rename == null)
+                    HierarchyActions.Shortcut(window, obj, iconInput, s);
+                return;
+            }
             if (s.active && row.x >= 48 &&
                 (!s.activeOnHover || e.type != EventType.Repaint ||
                     (HoveringActivationRow(row, e.mousePosition) && EditorWindow.mouseOverWindow == window)) &&
@@ -152,7 +163,7 @@ namespace VRCLearn.HierarchyDecorator.Editor
             if (rename != null && e.type == EventType.Repaint && right < row.xMax - 2)
                 HierarchyToolbar.LimitRenameField(rename, right - 2);
             if (rename == null && s.decorations && e.type != EventType.Used)
-                GameObjectIconWindow.HandleRowInput(row, obj, window);
+                GameObjectIconWindow.HandleRowInput(iconInput, obj, window);
         }
 
         private static bool HoveringActivationRow(Rect row, Vector2 mouse)
