@@ -1,0 +1,6 @@
+{
+    "name": "IndependentProviders",
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "references": []
+}

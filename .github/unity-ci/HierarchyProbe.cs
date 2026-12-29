@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using IndependentProviders;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -466,6 +467,34 @@ namespace HierarchyDecoratorCI
             Set(options, "activeOnHover", false);
             hand.SetActive(true);
             r = Rows[spine.GetInstanceID()];
+            First.Width = 30;
+            First.Target = spine;
+            window.Repaint();
+            yield return 0.3f;
+            Capture("providers", window);
+            var a = new Vector2(r.xMax - 17, r.center.y);
+            var b = new Vector2(r.xMax - 44, r.center.y);
+            Send(EventType.MouseDown, a.x, a.y);
+            Send(EventType.MouseDrag, a.x, a.y + r.height);
+            Send(EventType.MouseUp, a.x, a.y + r.height);
+            Check(First.Clicks == 0 && GUIUtility.hotControl == 0, "Drag outside provider cancels press");
+            Click(a);
+            Click(b);
+            Check(First.Clicks == 1 && Second.Clicks == 1 && First.StandaloneDraws == 0 &&
+                spine.GetComponents<BoxCollider>().All(c => c.enabled), "Two independent buttons take distinct slots");
+            var shifted = new Vector2(r.xMax - 64, r.center.y);
+            Click(shifted);
+            Check(spine.GetComponents<BoxCollider>().All(c => !c.enabled), "Component input follows both buttons");
+            Click(shifted);
+            Set(options, "minimal", true);
+            foreach (float width in new[] { 0f, -1f, float.NaN, float.PositiveInfinity, r.width })
+            {
+                First.Width = width;
+                Click(a);
+            }
+            Check(First.Clicks == 1 && Second.Clicks == 6, "Hidden and invalid widths leave no gap in minimal mode");
+            Set(options, "minimal", false);
+            First.Target = null;
             Click(new Vector2(r.xMax - 10, r.center.y));
             yield return 0.3f;
             Check(spine.GetComponents<BoxCollider>().All(c => !c.enabled), "Native stacked component click");
