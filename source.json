@@ -37,7 +37,6 @@
         "url": "https://github.com/VRCLearn/HierarchyDecorator",
         "text": "Source and documentation"
     },
-    "stableOnly": true,
     "githubRepos": [
         {
             "repo": "VRCLearn/HierarchyDecorator",
