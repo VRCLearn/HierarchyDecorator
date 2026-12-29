@@ -4,9 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+## [2.5.0-beta.1] - 2026-12-29
+
 ### Added
 
-- Editor tools can [register Hierarchy controls](docs/hierarchy-providers.md) without referencing HierarchyDecorator. Each control gets its own space before the tag, layer and component columns.
+- Editor tools can register Hierarchy controls without referencing HierarchyDecorator. Each control gets its own space before the tag, layer and component columns.
+- The [integration guide](https://github.com/VRCLearn/HierarchyDecorator/blob/2.5.0-beta.1/docs/hierarchy-providers.md) includes a standalone Unity 2022.3 example.
+
+### Beta testing
+
+- Tools must opt in. Independent controls, including the button in FaceEmo 1.7.0, can still overlap.
+- Try multiple buttons on the same row, resize the Hierarchy and drag outside a button before releasing. Please include your Unity version and the tool versions when reporting issues.
 
 ## [2.4.0] - 2026-12-28
 
