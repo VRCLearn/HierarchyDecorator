@@ -50,6 +50,10 @@ In Unity, choose **Window → Package Manager → + → Add package from git URL
 https://github.com/VRCLearn/HierarchyDecorator.git?path=/Packages/com.vrclearn.hierarchydecorator
 ```
 
+## For editor tool authors
+
+[Share Hierarchy row space](docs/hierarchy-providers.md) with HierarchyDecorator without adding a package or assembly dependency.
+
 ## UnityDecorator Suite
 
 [**UnityDecorator**](https://github.com/VRCLearn/UnityDecorator) · [ProjectDecorator](https://github.com/VRCLearn/ProjectDecorator) · [InspectorDecorator](https://github.com/VRCLearn/InspectorDecorator) · [AnimationDecorator](https://github.com/VRCLearn/AnimationDecorator) · [VRCIcons](https://github.com/VRCLearn/VRCIcons)

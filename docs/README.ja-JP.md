@@ -52,6 +52,10 @@ Unity で **Window → Package Manager → + → Add package from git URL** を�
 https://github.com/VRCLearn/HierarchyDecorator.git?path=/Packages/com.vrclearn.hierarchydecorator
 ```
 
+## エディターツールの開発者向け
+
+[Hierarchy ボタンの連携ガイド（英語）](hierarchy-providers.md)では、パッケージの依存関係やアセンブリ参照を追加せずに、コントロールの配置を HierarchyDecorator に任せる方法を紹介しています。
+
 ## UnityDecorator ツールセット
 
 [**UnityDecorator**](https://github.com/VRCLearn/UnityDecorator) · [ProjectDecorator](https://github.com/VRCLearn/ProjectDecorator) · [InspectorDecorator](https://github.com/VRCLearn/InspectorDecorator) · [AnimationDecorator](https://github.com/VRCLearn/AnimationDecorator) · [VRCIcons](https://github.com/VRCLearn/VRCIcons)

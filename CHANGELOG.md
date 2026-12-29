@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Added
+
+- Editor tools can [register Hierarchy controls](docs/hierarchy-providers.md) without referencing HierarchyDecorator. Each control gets its own space before the tag, layer and component columns.
+
 ## [2.4.0] - 2026-12-28
 
 ### Added

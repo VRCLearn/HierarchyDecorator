@@ -52,6 +52,10 @@ Unity에서 **Window → Package Manager → + → Add package from git URL** �
 https://github.com/VRCLearn/HierarchyDecorator.git?path=/Packages/com.vrclearn.hierarchydecorator
 ```
 
+## 에디터 도구 개발자용
+
+[Hierarchy 버튼 연동 가이드(영문)](hierarchy-providers.md)에서 패키지 종속성이나 어셈블리 참조를 추가하지 않고 HierarchyDecorator에 컨트롤 배치를 맡기는 방법을 확인하세요.
+
 ## UnityDecorator 도구 모음
 
 [**UnityDecorator**](https://github.com/VRCLearn/UnityDecorator) · [ProjectDecorator](https://github.com/VRCLearn/ProjectDecorator) · [InspectorDecorator](https://github.com/VRCLearn/InspectorDecorator) · [AnimationDecorator](https://github.com/VRCLearn/AnimationDecorator) · [VRCIcons](https://github.com/VRCLearn/VRCIcons)

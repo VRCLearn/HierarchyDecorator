@@ -52,6 +52,10 @@
 https://github.com/VRCLearn/HierarchyDecorator.git?path=/Packages/com.vrclearn.hierarchydecorator
 ```
 
+## 編輯器工具開發者
+
+參閱[階層按鈕整合指南（英文）](hierarchy-providers.md)，瞭解如何讓 HierarchyDecorator 為你的控制項分配空間。無須新增套件相依性或組件參考。
+
 ## UnityDecorator 套件
 
 [**UnityDecorator**](https://github.com/VRCLearn/UnityDecorator) · [ProjectDecorator](https://github.com/VRCLearn/ProjectDecorator) · [InspectorDecorator](https://github.com/VRCLearn/InspectorDecorator) · [AnimationDecorator](https://github.com/VRCLearn/AnimationDecorator) · [VRCIcons](https://github.com/VRCLearn/VRCIcons)
